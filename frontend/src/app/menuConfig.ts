@@ -50,6 +50,12 @@ export const MENU_ITEMS: MenuItem[] = [
     requiredPermission: "equipos:ver",
   },
   {
+    label: "Coordinación",
+    icon: "🎓",
+    path: "/coordinacion/equipos",
+    requiredPermission: "equipos:asignar",
+  },
+  {
     label: "Liquidaciones",
     icon: "💰",
     path: "/liquidaciones",

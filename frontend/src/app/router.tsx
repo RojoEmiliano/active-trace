@@ -39,6 +39,48 @@ const DashboardPage = lazy(() =>
   }))
 );
 
+// Coordinacion module
+const EquiposPage = lazy(() =>
+  import("@/features/coordinacion/equipos/pages/EquiposPage").then((m) => ({
+    default: m.EquiposPage,
+  }))
+);
+const AsignacionMasivaPage = lazy(() =>
+  import("@/features/coordinacion/equipos/pages/AsignacionMasivaPage").then((m) => ({
+    default: m.AsignacionMasivaPage,
+  }))
+);
+const ClonarEquipoPage = lazy(() =>
+  import("@/features/coordinacion/equipos/pages/ClonarEquipoPage").then((m) => ({
+    default: m.ClonarEquipoPage,
+  }))
+);
+const AvisosPage = lazy(() =>
+  import("@/features/coordinacion/avisos/pages/AvisosPage").then((m) => ({
+    default: m.AvisosPage,
+  }))
+);
+const TareasPage = lazy(() =>
+  import("@/features/coordinacion/tareas/pages/TareasPage").then((m) => ({
+    default: m.TareasPage,
+  }))
+);
+const MonitorCoordinacionPage = lazy(() =>
+  import("@/features/coordinacion/monitor/pages/MonitorPage").then((m) => ({
+    default: m.MonitorPage,
+  }))
+);
+const EncuentrosAdminPage = lazy(() =>
+  import("@/features/coordinacion/encuentros/pages/EncuentrosAdminPage").then((m) => ({
+    default: m.EncuentrosAdminPage,
+  }))
+);
+const ColoquiosPage = lazy(() =>
+  import("@/features/coordinacion/coloquios/pages/ColoquiosPage").then((m) => ({
+    default: m.ColoquiosPage,
+  }))
+);
+
 // Comision module
 const ImportarCalificacionesPage = lazy(() =>
   import("@/features/comision/pages/ImportarCalificacionesPage").then((m) => ({
@@ -132,6 +174,87 @@ const routes: RouteObject[] = [
           <Suspense fallback={<PageFallback />}>
             <DashboardPage />
           </Suspense>
+        ),
+      },
+      // Coordinacion routes
+      {
+        path: "/coordinacion/equipos",
+        element: (
+          <RequireAuth permission="equipos:asignar">
+            <Suspense fallback={<PageFallback />}>
+              <EquiposPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/coordinacion/equipos/masiva",
+        element: (
+          <RequireAuth permission="equipos:asignar">
+            <Suspense fallback={<PageFallback />}>
+              <AsignacionMasivaPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/coordinacion/equipos/clonar",
+        element: (
+          <RequireAuth permission="equipos:asignar">
+            <Suspense fallback={<PageFallback />}>
+              <ClonarEquipoPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/coordinacion/avisos",
+        element: (
+          <RequireAuth permission="avisos:publicar">
+            <Suspense fallback={<PageFallback />}>
+              <AvisosPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/coordinacion/tareas",
+        element: (
+          <RequireAuth permission="tareas:gestionar">
+            <Suspense fallback={<PageFallback />}>
+              <TareasPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/coordinacion/monitor",
+        element: (
+          <RequireAuth permission="analisis:ver">
+            <Suspense fallback={<PageFallback />}>
+              <MonitorCoordinacionPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/coordinacion/encuentros",
+        element: (
+          <RequireAuth permission="encuentros:gestionar">
+            <Suspense fallback={<PageFallback />}>
+              <EncuentrosAdminPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/coordinacion/coloquios",
+        element: (
+          <RequireAuth permission="coloquios:gestionar">
+            <Suspense fallback={<PageFallback />}>
+              <ColoquiosPage />
+            </Suspense>
+          </RequireAuth>
         ),
       },
       // Comision routes
