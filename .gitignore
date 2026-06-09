@@ -1,0 +1,59 @@
+# Build output intermedio (regenerable con `npm run pdf` desde .build/)
+.build/node_modules/
+.build/activia-trace-doc.html
+.build/package-lock.json
+
+# Skill registry (generated, not versioned)
+.atl/
+
+# Claude Code session data
+.claude/
+
+# Orchestrator internal state (generated)
+.jr-orchestrator-state.json
+
+# Generated PDF docs (regenerable desde .build/)
+activia-trace-documentacion.pdf
+
+# OS / IDE
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+
+# ─── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+dist/
+build/
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# pytest / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# ─── Node / Frontend ─────────────────────────────────────────────────────────
+node_modules/
+dist/
+*.local
+
+# Vite
+frontend/dist/
+
+# ─── Docker ──────────────────────────────────────────────────────────────────
+# (docker-compose.yml SE versiona — no ignorar)
+
+# ─── Misc ────────────────────────────────────────────────────────────────────
+*.log
+*.sqlite
+*.db

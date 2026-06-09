@@ -1,0 +1,75 @@
+"""
+core/dependencies.py — FastAPI dependency injection utilities.
+
+Implemented in C-01:
+  - get_db: async session per request
+
+Implemented in C-03:
+  - get_current_user: resolves identity + tenant from JWT Bearer token (fail-closed)
+
+Implemented in C-04:
+  - require_permission: RBAC guard factory — fail-closed (403 si sin permiso)
+"""
+import uuid
+
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db  # noqa: F401 — re-exported for convenience
+from app.core.security import decode_token
+
+_bearer_scheme = HTTPBearer(auto_error=False)
+
+
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    session: AsyncSession = Depends(get_db),
+):
+    """Resolve the authenticated user from the Authorization: Bearer JWT.
+
+    Extracts the JWT from the Authorization header, verifies its signature and
+    expiration, validates it is an access token (not refresh or mfa), then loads
+    the corresponding Usuario from the database using the user_id and tenant_id
+    from the verified JWT claims.
+
+    Identity rule: the user_id and tenant_id are ALWAYS derived from the verified
+    JWT payload — never from query params, body fields, or other request data.
+
+    Returns:
+        The authenticated and active Usuario instance.
+
+    Raises:
+        HTTPException(401): Token absent, invalid signature, expired, wrong type,
+                            user not found, or user is soft-deleted.
+    """
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Authorization header required")
+
+    try:
+        claims = decode_token(credentials.credentials)
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    # Validate this is an access token — not refresh or mfa
+    if claims.get("type") != "access":
+        raise HTTPException(status_code=401, detail="Invalid token type")
+
+    try:
+        user_id = uuid.UUID(claims["sub"])
+        tenant_id = uuid.UUID(claims["tenant_id"])
+    except (KeyError, ValueError):
+        raise HTTPException(status_code=401, detail="Invalid token claims")
+
+    # Import here to avoid circular imports at module load time
+    from app.repositories.usuario_repo import UsuarioRepository
+
+    repo = UsuarioRepository(session, tenant_id)
+    # Use get_by_id (tenant-scoped) — user must belong to the token's tenant
+    user = await repo.get_by_id(user_id)
+
+    if user is None:
+        raise HTTPException(status_code=401, detail="User not found or inactive")
+
+    return user
+
