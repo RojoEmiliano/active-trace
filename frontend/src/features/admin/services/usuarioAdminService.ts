@@ -1,0 +1,22 @@
+import { apiClient } from "@/shared/services/api";
+import type { UsuarioAdmin } from "../types";
+
+const BASE = "/api/v1/admin/usuarios";
+
+export interface UsuarioFiltros {
+  search?: string;
+  estado?: "activo" | "inactivo";
+}
+
+export async function getUsuarios(params?: UsuarioFiltros): Promise<UsuarioAdmin[]> {
+  const { data } = await apiClient.get<UsuarioAdmin[]>(BASE, { params });
+  return data;
+}
+
+export async function patchUsuarioEstado(
+  id: string,
+  estado: "activo" | "inactivo"
+): Promise<UsuarioAdmin> {
+  const { data } = await apiClient.patch<UsuarioAdmin>(`${BASE}/${id}`, { estado });
+  return data;
+}
