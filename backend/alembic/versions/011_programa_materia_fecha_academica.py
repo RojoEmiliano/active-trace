@@ -44,13 +44,8 @@ _PERMISOS_POR_ROL = {
 
 
 def upgrade() -> None:
-    # ------------------------------------------------------------------
-    # 1. ENUM tipo_fecha_academica
-    # ------------------------------------------------------------------
-    op.execute(
-        "CREATE TYPE tipo_fecha_academica AS ENUM "
-        "('Parcial', 'TP', 'Coloquio', 'Recuperatorio')"
-    )
+    # tipo_fecha_academica ENUM created automatically by SQLAlchemy _on_table_create
+    # when op.create_table("fecha_academica", ...) runs — do NOT create it manually.
 
     # ------------------------------------------------------------------
     # 2. Tabla programa_materia

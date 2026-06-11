@@ -44,17 +44,8 @@ _PERMISOS_POR_ROL = {
 
 
 def upgrade() -> None:
-    # ------------------------------------------------------------------
-    # 1. ENUMs
-    # ------------------------------------------------------------------
-    op.execute(
-        "CREATE TYPE aviso_alcance AS ENUM "
-        "('Global', 'PorMateria', 'PorCohorte', 'PorRol')"
-    )
-    op.execute(
-        "CREATE TYPE aviso_severidad AS ENUM "
-        "('Info', 'Advertencia', 'Critico')"
-    )
+    # ENUMs (aviso_alcance, aviso_severidad) created automatically by SQLAlchemy
+    # _on_table_create when op.create_table() runs — do NOT create them manually.
 
     # ------------------------------------------------------------------
     # 2. Tabla aviso

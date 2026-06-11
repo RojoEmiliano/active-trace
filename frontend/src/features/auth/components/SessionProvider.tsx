@@ -4,13 +4,14 @@
  * Manages: user profile, permissions, isAuthenticated flag.
  * Exposes: login(), logout(), completeMfa(), setTokens() via SessionContext.
  *
- * Token storage: ONLY in memory via shared/services/api (D-01).
- * Session loss on F5 is intentional (see design.md D-01 rationale).
+ * Token storage: sessionStorage (survives F5, cleared on tab close).
+ * On mount, rehidrates the user profile from the token if one exists in sessionStorage.
  */
-import { useState, useCallback, type ReactNode } from "react";
+import { useState, useCallback, useEffect, type ReactNode } from "react";
 import {
   setTokens as _setTokens,
   clearTokens,
+  getAccessToken,
   getRefreshToken,
 } from "@/shared/services/api";
 import { loginWithPassword, logoutSession, verifyMfa } from "../services/authService";
@@ -24,10 +25,23 @@ interface Props {
 
 export function SessionProvider({ children }: Props) {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   const permissions = user?.permissions ?? [];
   const isAuthenticated = user !== null;
+
+  // Rehidrate session on mount if sessionStorage has a valid token
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token) {
+      setIsLoading(false);
+      return;
+    }
+    getCurrentUser()
+      .then(setUser)
+      .catch(() => clearTokens())
+      .finally(() => setIsLoading(false));
+  }, []);
 
   const setTokens = useCallback(
     (accessToken: string, refreshToken?: string) => {

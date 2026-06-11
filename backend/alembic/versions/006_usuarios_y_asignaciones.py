@@ -31,7 +31,12 @@ def upgrade() -> None:
     # ---------------------------------------------------------------------- #
     # 1. Extender tabla usuarios con campos de identidad y PII
     # ---------------------------------------------------------------------- #
-    op.execute("CREATE TYPE usuario_estado AS ENUM ('Activo', 'Inactivo')")
+    op.execute("""
+        DO $$ BEGIN
+            CREATE TYPE usuario_estado AS ENUM ('Activo', 'Inactivo');
+        EXCEPTION WHEN duplicate_object THEN null;
+        END $$;
+    """)
 
     op.add_column("usuarios", sa.Column("nombre", sa.String(200), nullable=True))
     op.add_column("usuarios", sa.Column("apellidos", sa.String(200), nullable=True))

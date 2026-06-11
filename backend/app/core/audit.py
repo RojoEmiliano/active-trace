@@ -42,6 +42,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.request_context import current_request_ip, current_request_ua
 from app.repositories.audit_repo import AuditRepository
 
 
@@ -96,6 +97,6 @@ async def audit(
         filas_afectadas=filas_afectadas,
         materia_id=materia_id,
         impersonado_id=impersonado_id,
-        ip=ip,
-        user_agent=user_agent,
+        ip=ip if ip is not None else current_request_ip.get(),
+        user_agent=user_agent if user_agent is not None else current_request_ua.get(),
     )

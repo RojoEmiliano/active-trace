@@ -11,30 +11,31 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
 
 // ---------------------------------------------------------------------------
-// In-memory token store (never localStorage — mitigates XSS)
+// sessionStorage token store — survives F5 within the same tab, cleared on close.
+// Upgrade from pure in-memory (D-01) for development convenience.
 // ---------------------------------------------------------------------------
 
-let _accessToken: string | null = null;
-let _refreshToken: string | null = null;
+const KEY_ACCESS = "at";
+const KEY_REFRESH = "rt";
 
 export function setTokens(accessToken: string, refreshToken?: string): void {
-  _accessToken = accessToken;
+  sessionStorage.setItem(KEY_ACCESS, accessToken);
   if (refreshToken !== undefined) {
-    _refreshToken = refreshToken;
+    sessionStorage.setItem(KEY_REFRESH, refreshToken);
   }
 }
 
 export function clearTokens(): void {
-  _accessToken = null;
-  _refreshToken = null;
+  sessionStorage.removeItem(KEY_ACCESS);
+  sessionStorage.removeItem(KEY_REFRESH);
 }
 
 export function getAccessToken(): string | null {
-  return _accessToken;
+  return sessionStorage.getItem(KEY_ACCESS);
 }
 
 export function getRefreshToken(): string | null {
-  return _refreshToken;
+  return sessionStorage.getItem(KEY_REFRESH);
 }
 
 // ---------------------------------------------------------------------------
@@ -53,7 +54,7 @@ export const apiClient = axios.create({
 // ---------------------------------------------------------------------------
 
 apiClient.interceptors.request.use((config) => {
-  const token = _accessToken;
+  const token = getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -86,7 +87,7 @@ apiClient.interceptors.response.use(
     if (status === 401 && config && !config._retry) {
       config._retry = true;
 
-      if (!_refreshToken) {
+      if (!getRefreshToken()) {
         // No refresh token — force logout
         clearTokens();
         if (typeof window !== "undefined" && !import.meta.env.VITEST) {
@@ -123,7 +124,7 @@ apiClient.interceptors.response.use(
 // ---------------------------------------------------------------------------
 
 async function _doRefresh(): Promise<string> {
-  const currentRefreshToken = _refreshToken;
+  const currentRefreshToken = getRefreshToken();
   if (!currentRefreshToken) {
     throw new Error("No refresh token available");
   }

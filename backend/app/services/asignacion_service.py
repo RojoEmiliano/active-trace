@@ -19,7 +19,7 @@ from app.models.asignacion import Asignacion
 from app.repositories.asignacion_repo import AsignacionRepository
 from app.repositories.rol_repo import RolRepository
 from app.repositories.usuario_repo import UsuarioRepository
-from app.schemas.asignacion import AsignacionCreate, AsignacionUpdate
+from app.schemas.asignacion import AsignacionConNombres, AsignacionCreate, AsignacionUpdate
 
 
 class AsignacionService:
@@ -81,6 +81,44 @@ class AsignacionService:
             materia_id=materia_id,
             vigentes_only=vigentes_only,
         )
+
+    async def listar_con_nombres(
+        self,
+        rol_id: uuid.UUID | None = None,
+        materia_id: uuid.UUID | None = None,
+        vigentes_only: bool = False,
+    ) -> list[AsignacionConNombres]:
+        rows = await self._repo.list_con_nombres(
+            rol_id=rol_id,
+            materia_id=materia_id,
+            vigentes_only=vigentes_only,
+        )
+        result = []
+        for row in rows:
+            a = row.asignacion
+            result.append(
+                AsignacionConNombres(
+                    id=a.id,
+                    tenant_id=a.tenant_id,
+                    usuario_id=a.usuario_id,
+                    usuario_nombre=row.usuario_nombre or "",
+                    usuario_apellidos=row.usuario_apellidos or "",
+                    rol_id=a.rol_id,
+                    rol_nombre=row.rol_nombre,
+                    desde=a.desde,
+                    hasta=a.hasta,
+                    materia_id=a.materia_id,
+                    materia_nombre=row.materia_nombre,
+                    carrera_id=a.carrera_id,
+                    cohorte_id=a.cohorte_id,
+                    comisiones=a.comisiones,
+                    responsable_id=a.responsable_id,
+                    estado_vigencia=a.estado_vigencia,
+                    created_at=a.created_at,
+                    updated_at=a.updated_at,
+                )
+            )
+        return result
 
     async def actualizar(
         self, asignacion_id: uuid.UUID, body: AsignacionUpdate, actor_id: uuid.UUID

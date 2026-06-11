@@ -81,6 +81,55 @@ const ColoquiosPage = lazy(() =>
   }))
 );
 
+// Finanzas module
+const LiquidacionesPage = lazy(() =>
+  import("@/features/finanzas/pages/LiquidacionesPage").then((m) => ({
+    default: m.LiquidacionesPage,
+  }))
+);
+const GrillaSalarialPage = lazy(() =>
+  import("@/features/finanzas/pages/GrillaSalarialPage").then((m) => ({
+    default: m.GrillaSalarialPage,
+  }))
+);
+const FacturasPage = lazy(() =>
+  import("@/features/finanzas/pages/FacturasPage").then((m) => ({
+    default: m.FacturasPage,
+  }))
+);
+const HistorialPage = lazy(() =>
+  import("@/features/finanzas/pages/HistorialPage").then((m) => ({
+    default: m.HistorialPage,
+  }))
+);
+
+// Admin module
+const CarrerasPage = lazy(() =>
+  import("@/features/admin/pages/CarrerasPage").then((m) => ({
+    default: m.CarrerasPage,
+  }))
+);
+const CohortesPage = lazy(() =>
+  import("@/features/admin/pages/CohortesPage").then((m) => ({
+    default: m.CohortesPage,
+  }))
+);
+const MateriasPage = lazy(() =>
+  import("@/features/admin/pages/MateriasPage").then((m) => ({
+    default: m.MateriasPage,
+  }))
+);
+const UsuariosPage = lazy(() =>
+  import("@/features/admin/pages/UsuariosPage").then((m) => ({
+    default: m.UsuariosPage,
+  }))
+);
+const AuditoriaPage = lazy(() =>
+  import("@/features/admin/pages/AuditoriaPage").then((m) => ({
+    default: m.AuditoriaPage,
+  }))
+);
+
 // Comision module
 const ImportarCalificacionesPage = lazy(() =>
   import("@/features/comision/pages/ImportarCalificacionesPage").then((m) => ({
@@ -230,7 +279,7 @@ const routes: RouteObject[] = [
       {
         path: "/coordinacion/monitor",
         element: (
-          <RequireAuth permission="analisis:ver">
+          <RequireAuth permission="atrasados:ver">
             <Suspense fallback={<PageFallback />}>
               <MonitorCoordinacionPage />
             </Suspense>
@@ -257,6 +306,98 @@ const routes: RouteObject[] = [
           </RequireAuth>
         ),
       },
+      // Finanzas routes
+      {
+        path: "/liquidaciones",
+        element: (
+          <RequireAuth permission="liquidaciones:operar">
+            <Suspense fallback={<PageFallback />}>
+              <LiquidacionesPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/liquidaciones/grilla",
+        element: (
+          <RequireAuth permission="liquidaciones:operar">
+            <Suspense fallback={<PageFallback />}>
+              <GrillaSalarialPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/liquidaciones/facturas",
+        element: (
+          <RequireAuth permission="facturas:gestionar">
+            <Suspense fallback={<PageFallback />}>
+              <FacturasPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/liquidaciones/historial",
+        element: (
+          <RequireAuth permission="liquidaciones:operar">
+            <Suspense fallback={<PageFallback />}>
+              <HistorialPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      // Admin routes
+      {
+        path: "/admin/carreras",
+        element: (
+          <RequireAuth permission="usuarios:gestionar">
+            <Suspense fallback={<PageFallback />}>
+              <CarrerasPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/admin/cohortes",
+        element: (
+          <RequireAuth permission="usuarios:gestionar">
+            <Suspense fallback={<PageFallback />}>
+              <CohortesPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/admin/materias",
+        element: (
+          <RequireAuth permission="usuarios:gestionar">
+            <Suspense fallback={<PageFallback />}>
+              <MateriasPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/admin/usuarios",
+        element: (
+          <RequireAuth permission="usuarios:gestionar">
+            <Suspense fallback={<PageFallback />}>
+              <UsuariosPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/admin/auditoria",
+        element: (
+          <RequireAuth permission="auditoria:ver">
+            <Suspense fallback={<PageFallback />}>
+              <AuditoriaPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
       // Comision routes
       {
         path: "/comision/:materiaId/importar",
@@ -271,7 +412,7 @@ const routes: RouteObject[] = [
       {
         path: "/comision/:materiaId/atrasados",
         element: (
-          <RequireAuth permission="analisis:ver">
+          <RequireAuth permission="atrasados:ver">
             <Suspense fallback={<PageFallback />}>
               <TablaAtrasadosPage />
             </Suspense>
@@ -281,7 +422,7 @@ const routes: RouteObject[] = [
       {
         path: "/comision/:materiaId/comunicar",
         element: (
-          <RequireAuth permission="comunicaciones:enviar">
+          <RequireAuth permission="comunicacion:enviar">
             <Suspense fallback={<PageFallback />}>
               <ComunicarAtrasadosPage />
             </Suspense>
@@ -291,7 +432,7 @@ const routes: RouteObject[] = [
       {
         path: "/comision/:materiaId/monitor",
         element: (
-          <RequireAuth permission="analisis:ver">
+          <RequireAuth permission="atrasados:ver">
             <Suspense fallback={<PageFallback />}>
               <MonitorSeguimientoPage />
             </Suspense>

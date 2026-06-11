@@ -45,17 +45,8 @@ _PERMISOS_POR_ROL = {
 
 
 def upgrade() -> None:
-    # ------------------------------------------------------------------
-    # 1. ENUMs
-    # ------------------------------------------------------------------
-    op.execute(
-        "CREATE TYPE evaluacion_tipo AS ENUM "
-        "('Parcial', 'TP', 'Coloquio', 'Recuperatorio')"
-    )
-    op.execute(
-        "CREATE TYPE reserva_estado AS ENUM "
-        "('Activa', 'Cancelada')"
-    )
+    # ENUMs (evaluacion_tipo, reserva_estado) created automatically by SQLAlchemy
+    # _on_table_create when op.create_table() runs — do NOT create them manually.
 
     # ------------------------------------------------------------------
     # 2. Tabla evaluacion

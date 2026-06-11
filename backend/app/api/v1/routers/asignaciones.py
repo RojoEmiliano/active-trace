@@ -18,7 +18,7 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core.permissions import require_permission
 from app.models.usuario import Usuario
-from app.schemas.asignacion import AsignacionCreate, AsignacionRead, AsignacionUpdate
+from app.schemas.asignacion import AsignacionConNombres, AsignacionCreate, AsignacionRead, AsignacionUpdate
 from app.services.asignacion_service import AsignacionService
 
 router = APIRouter(prefix="/api/v1/asignaciones", tags=["asignaciones"])
@@ -38,7 +38,7 @@ async def crear_asignacion(
     return AsignacionRead.model_validate(asignacion)
 
 
-@router.get("/", response_model=list[AsignacionRead], status_code=status.HTTP_200_OK)
+@router.get("/", response_model=list[AsignacionConNombres], status_code=status.HTTP_200_OK)
 async def listar_asignaciones(
     rol_id: uuid.UUID | None = Query(default=None),
     materia_id: uuid.UUID | None = Query(default=None),
@@ -46,12 +46,11 @@ async def listar_asignaciones(
     _: None = Depends(require_permission("equipos:asignar")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> list[AsignacionRead]:
+) -> list[AsignacionConNombres]:
     service = AsignacionService(session, current_user.tenant_id)
-    asignaciones = await service.listar(
+    return await service.listar_con_nombres(
         rol_id=rol_id, materia_id=materia_id, vigentes_only=vigentes_only
     )
-    return [AsignacionRead.model_validate(a) for a in asignaciones]
 
 
 @router.get("/{asignacion_id}", response_model=AsignacionRead, status_code=status.HTTP_200_OK)

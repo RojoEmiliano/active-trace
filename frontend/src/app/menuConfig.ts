@@ -14,42 +14,6 @@ export interface MenuItem {
 
 export const MENU_ITEMS: MenuItem[] = [
   {
-    label: "Mi Comisión",
-    icon: "📋",
-    path: "/comision",
-    requiredPermission: "analisis:ver",
-  },
-  {
-    label: "Alumnos",
-    icon: "👥",
-    path: "/alumnos",
-    requiredPermission: "alumnos:ver",
-  },
-  {
-    label: "Materias",
-    icon: "📚",
-    path: "/materias",
-    requiredPermission: "materias:ver",
-  },
-  {
-    label: "Comisiones",
-    icon: "🏫",
-    path: "/comisiones",
-    requiredPermission: "comisiones:ver",
-  },
-  {
-    label: "Comunicaciones",
-    icon: "✉️",
-    path: "/comunicaciones",
-    requiredPermission: "comunicacion:ver",
-  },
-  {
-    label: "Equipos",
-    icon: "👨‍🏫",
-    path: "/equipos",
-    requiredPermission: "equipos:ver",
-  },
-  {
     label: "Coordinación",
     icon: "🎓",
     path: "/coordinacion/equipos",
@@ -59,12 +23,18 @@ export const MENU_ITEMS: MenuItem[] = [
     label: "Liquidaciones",
     icon: "💰",
     path: "/liquidaciones",
-    requiredPermission: "liquidaciones:ver",
+    requiredPermission: "liquidaciones:operar",
   },
   {
     label: "Administración",
     icon: "⚙️",
-    path: "/admin",
-    requiredPermission: "usuarios:ver",
+    path: "/admin/usuarios",
+    requiredPermission: "usuarios:gestionar",
+  },
+  {
+    label: "Auditoría",
+    icon: "📊",
+    path: "/admin/auditoria",
+    requiredPermission: "auditoria:ver",
   },
 ];

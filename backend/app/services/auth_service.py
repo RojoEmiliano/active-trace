@@ -118,8 +118,12 @@ async def logout(
     Raises:
         HTTPException(401): Token invalid or already revoked.
     """
+    from app.core.audit import audit
+
     claims = _decode_refresh_token(refresh_token_str)
     jti = uuid.UUID(claims["jti"])
+    actor_id = uuid.UUID(claims["sub"])
+    tenant_id = uuid.UUID(claims["tenant_id"])
 
     rt_repo = RefreshTokenRepository(session)
     token = await rt_repo.get_by_jti(jti)
@@ -127,6 +131,7 @@ async def logout(
         raise HTTPException(status_code=401, detail="Token invalid or already revoked")
 
     await rt_repo.revoke(jti)
+    await audit(session, actor_id=actor_id, tenant_id=tenant_id, accion="AUTH_LOGOUT")
     return MessageResponse(message="Logged out successfully")
 
 
@@ -380,6 +385,7 @@ async def _create_session(user: Usuario, session: AsyncSession) -> TokenPair:
     Returns:
         TokenPair with fresh access and refresh JWTs.
     """
+    from app.core.audit import audit
     from app.core.config import get_settings
     settings = get_settings()
 
@@ -396,6 +402,8 @@ async def _create_session(user: Usuario, session: AsyncSession) -> TokenPair:
     )
     rt_repo = RefreshTokenRepository(session)
     await rt_repo.create(rt)
+
+    await audit(session, actor_id=user.id, tenant_id=user.tenant_id, accion="AUTH_LOGIN")
 
     access_jwt = create_access_token(
         user_id=user.id,

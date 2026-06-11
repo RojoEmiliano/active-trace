@@ -49,3 +49,28 @@ class AsignacionRead(BaseModel):
     estado_vigencia: str
     created_at: datetime
     updated_at: datetime
+
+
+class AsignacionConNombres(BaseModel):
+    """AsignacionRead enriquecida con nombres resueltos (JOIN sobre usuarios, roles, materia)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    usuario_id: uuid.UUID
+    usuario_nombre: str
+    usuario_apellidos: str
+    rol_id: uuid.UUID
+    rol_nombre: str
+    desde: date
+    hasta: date | None
+    materia_id: uuid.UUID | None
+    materia_nombre: str | None
+    carrera_id: uuid.UUID | None
+    cohorte_id: uuid.UUID | None
+    comisiones: list[str]
+    responsable_id: uuid.UUID | None
+    estado_vigencia: str
+    created_at: datetime
+    updated_at: datetime

@@ -92,7 +92,7 @@ class Comunicacion(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftD
         comment="Cuerpo del mensaje en texto plano o HTML básico",
     )
     estado: Mapped[ComunicacionEstado] = mapped_column(
-        Enum(ComunicacionEstado, name="comunicacion_estado", create_type=True),
+        Enum(ComunicacionEstado, name="comunicacion_estado", create_type=False),
         nullable=False,
         default=ComunicacionEstado.pendiente,
         comment="Estado RN-15: Pendiente→Enviando→Enviado/Fallido o Pendiente→Cancelado",

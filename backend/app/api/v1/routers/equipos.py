@@ -21,13 +21,14 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core.permissions import require_permission
 from app.models.usuario import Usuario
-from app.schemas.asignacion import AsignacionRead
+from app.schemas.asignacion import AsignacionConNombres, AsignacionRead
 from app.schemas.equipo import (
     EquipoAsignacionMasivaInput,
     EquipoClonarInput,
     EquipoVigenciaInput,
     EquipoVigenciaResponse,
 )
+from app.repositories.asignacion_repo import AsignacionRepository
 from app.services.equipo_service import EquipoService
 
 router = APIRouter(prefix="/api/v1/equipos", tags=["equipos"])
@@ -55,7 +56,7 @@ async def mis_asignaciones(
     return [AsignacionRead.model_validate(a) for a in asignaciones]
 
 
-@router.get("/", response_model=list[AsignacionRead])
+@router.get("/", response_model=list[AsignacionConNombres])
 async def listar_equipo(
     rol_id: uuid.UUID | None = Query(default=None),
     materia_id: uuid.UUID | None = Query(default=None),
@@ -66,17 +67,37 @@ async def listar_equipo(
     _: None = Depends(require_permission("equipos:asignar")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> list[AsignacionRead]:
-    service = EquipoService(session, current_user.tenant_id)
-    asignaciones = await service.listar(
+) -> list[AsignacionConNombres]:
+    repo = AsignacionRepository(session, current_user.tenant_id)
+    rows = await repo.list_con_nombres(
         rol_id=rol_id,
         materia_id=materia_id,
-        carrera_id=carrera_id,
-        cohorte_id=cohorte_id,
-        usuario_id=usuario_id,
         vigentes_only=vigentes_only,
     )
-    return [AsignacionRead.model_validate(a) for a in asignaciones]
+    result = []
+    for row in rows:
+        a = row.asignacion
+        result.append(AsignacionConNombres(
+            id=a.id,
+            tenant_id=a.tenant_id,
+            usuario_id=a.usuario_id,
+            usuario_nombre=row.usuario_nombre or "",
+            usuario_apellidos=row.usuario_apellidos or "",
+            rol_id=a.rol_id,
+            rol_nombre=row.rol_nombre,
+            desde=a.desde,
+            hasta=a.hasta,
+            materia_id=a.materia_id,
+            materia_nombre=row.materia_nombre,
+            carrera_id=a.carrera_id,
+            cohorte_id=a.cohorte_id,
+            comisiones=a.comisiones,
+            responsable_id=a.responsable_id,
+            estado_vigencia=a.estado_vigencia,
+            created_at=a.created_at,
+            updated_at=a.updated_at,
+        ))
+    return result
 
 
 @router.post("/masiva", response_model=list[AsignacionRead], status_code=201)

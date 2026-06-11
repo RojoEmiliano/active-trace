@@ -42,8 +42,8 @@ class UsuarioEstado(str, enum.Enum):
     - inactivo: el usuario está deshabilitado; el login es rechazado.
     """
 
-    activo = "Activo"
-    inactivo = "Inactivo"
+    activo = "activo"
+    inactivo = "inactivo"
 
 
 class Usuario(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftDeleteMixin):
@@ -135,7 +135,7 @@ class Usuario(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftDelete
         ),
         nullable=False,
         default=UsuarioEstado.activo,
-        server_default="Activo",
+        server_default="activo",
         comment="Estado de ciclo de vida: Activo (puede operar) o Inactivo (inhabilitado)",
     )
 

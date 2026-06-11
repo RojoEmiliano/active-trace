@@ -27,19 +27,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # --- ENUMs ---
-    op.execute(
-        "CREATE TYPE tipo_encuentro AS ENUM "
-        "('Sincrónico', 'Asincrónico')"
-    )
-    op.execute(
-        "CREATE TYPE modalidad_encuentro AS ENUM "
-        "('Virtual', 'Presencial')"
-    )
-    op.execute(
-        "CREATE TYPE estado_instancia AS ENUM "
-        "('Programado', 'Realizado', 'Cancelado')"
-    )
+    # ENUMs (tipo_encuentro, modalidad_encuentro, estado_instancia) created automatically
+    # by SQLAlchemy _on_table_create when the first table using each type is created.
 
     # --- slot_encuentro ---
     op.create_table(

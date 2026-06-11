@@ -46,13 +46,8 @@ _PERMISOS_POR_ROL = {
 
 
 def upgrade() -> None:
-    # ------------------------------------------------------------------
-    # 1. ENUM tarea_estado
-    # ------------------------------------------------------------------
-    op.execute(
-        "CREATE TYPE tarea_estado AS ENUM "
-        "('Pendiente', 'En progreso', 'Resuelta', 'Cancelada')"
-    )
+    # tarea_estado ENUM created automatically by SQLAlchemy _on_table_create
+    # when op.create_table("tarea", ...) runs — do NOT create it manually.
 
     # ------------------------------------------------------------------
     # 2. Tabla tarea

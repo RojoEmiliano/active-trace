@@ -62,12 +62,12 @@ class SlotEncuentro(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, Soft
         comment="FK → Asignacion del docente responsable",
     )
     tipo: Mapped[TipoEncuentro] = mapped_column(
-        Enum(TipoEncuentro, name="tipo_encuentro", create_type=True),
+        Enum(TipoEncuentro, name="tipo_encuentro", create_type=False),
         nullable=False,
         comment="Sincrónico o Asincrónico",
     )
     modalidad: Mapped[ModalidadEncuentro] = mapped_column(
-        Enum(ModalidadEncuentro, name="modalidad_encuentro", create_type=True),
+        Enum(ModalidadEncuentro, name="modalidad_encuentro", create_type=False),
         nullable=False,
         comment="Virtual o Presencial",
     )
@@ -137,7 +137,7 @@ class InstanciaEncuentro(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin,
         comment="Fecha y hora del encuentro",
     )
     estado: Mapped[EstadoInstancia] = mapped_column(
-        Enum(EstadoInstancia, name="estado_instancia", create_type=True),
+        Enum(EstadoInstancia, name="estado_instancia", create_type=False),
         nullable=False,
         default=EstadoInstancia.programado,
         comment="Estado del encuentro: Programado, Realizado o Cancelado",

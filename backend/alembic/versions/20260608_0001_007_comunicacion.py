@@ -25,11 +25,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.execute(
-        "CREATE TYPE comunicacion_estado AS ENUM "
-        "('Pendiente', 'Enviando', 'Enviado', 'Fallido', 'Cancelado')"
-    )
-
+    # comunicacion_estado ENUM created automatically by SQLAlchemy _on_table_create
     op.create_table(
         "comunicaciones",
         sa.Column(

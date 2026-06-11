@@ -25,9 +25,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # ENUM type for origen
-    op.execute("CREATE TYPE origen_calificacion AS ENUM ('Importado', 'Manual')")
-
+    # origin_calificacion ENUM is created automatically by SQLAlchemy's _on_table_create
+    # event when op.create_table() runs — do NOT create it manually here.
     op.create_table(
         "calificacion",
         sa.Column(
@@ -47,7 +46,7 @@ def upgrade() -> None:
         sa.Column("aprobado", sa.Boolean, nullable=False),
         sa.Column(
             "origen",
-            sa.Enum("Importado", "Manual", name="origen_calificacion", create_type=False),
+            sa.Enum("Importado", "Manual", name="origen_calificacion"),
             nullable=False,
             server_default="Importado",
         ),

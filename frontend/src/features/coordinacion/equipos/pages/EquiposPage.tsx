@@ -88,9 +88,11 @@ export function EquiposPage() {
             <tbody className="divide-y divide-neutral-100">
               {filtradas.map((a) => (
                 <tr key={a.id} className="hover:bg-neutral-50">
-                  <td className="px-4 py-3 text-neutral-700">{a.usuario_id}</td>
-                  <td className="px-4 py-3 text-neutral-700">{a.rol_id}</td>
-                  <td className="px-4 py-3 text-neutral-700">{a.materia_id ?? "—"}</td>
+                  <td className="px-4 py-3 text-neutral-700">
+                    {a.usuario_apellidos}, {a.usuario_nombre}
+                  </td>
+                  <td className="px-4 py-3 text-neutral-700">{a.rol_nombre}</td>
+                  <td className="px-4 py-3 text-neutral-700">{a.materia_nombre ?? "—"}</td>
                   <td className="px-4 py-3 text-neutral-500">
                     {a.desde} — {a.hasta ?? "sin vencimiento"}
                   </td>

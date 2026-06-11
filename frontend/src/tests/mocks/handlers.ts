@@ -593,4 +593,159 @@ export const handlers = [
   http.post(`${BASE_URL}/api/v1/coloquios/convocatorias/:id/alumnos`, () => {
     return HttpResponse.json({ total_vinculados: 15 }, { status: 201 });
   }),
+
+  // ---------------------------------------------------------------------------
+  // Finanzas module handlers
+  // ---------------------------------------------------------------------------
+
+  // GET /api/v1/liquidaciones/grilla/base
+  http.get(`${BASE_URL}/api/v1/liquidaciones/grilla/base`, () => {
+    return HttpResponse.json([
+      { id: "sb1", tenant_id: "t1", rol: "PROFESOR", monto: 50000, desde: "2026-01-01", hasta: null, created_at: "2026-01-01T00:00:00Z" },
+      { id: "sb2", tenant_id: "t1", rol: "TUTOR", monto: 35000, desde: "2026-01-01", hasta: null, created_at: "2026-01-01T00:00:00Z" },
+    ]);
+  }),
+
+  // GET /api/v1/liquidaciones/grilla/plus
+  http.get(`${BASE_URL}/api/v1/liquidaciones/grilla/plus`, () => {
+    return HttpResponse.json([
+      { id: "sp1", tenant_id: "t1", grupo: "A", rol: "PROFESOR", descripcion: "Plus comisión A", monto: 5000, desde: "2026-01-01", hasta: null, created_at: "2026-01-01T00:00:00Z" },
+    ]);
+  }),
+
+  // GET /api/v1/liquidaciones
+  http.get(`${BASE_URL}/api/v1/liquidaciones`, () => {
+    return HttpResponse.json([
+      { id: "liq1", tenant_id: "t1", usuario_id: "u1", cohorte_id: "co1", periodo: "2026-05", monto_base: 50000, monto_plus: 5000, total: 55000, es_nexo: false, excluido_por_factura: false, estado: "abierta", created_at: "2026-05-01T00:00:00Z", updated_at: "2026-05-01T00:00:00Z" },
+      { id: "liq2", tenant_id: "t1", usuario_id: "u2", cohorte_id: "co1", periodo: "2026-05", monto_base: 35000, monto_plus: 0, total: 35000, es_nexo: true, excluido_por_factura: false, estado: "abierta", created_at: "2026-05-01T00:00:00Z", updated_at: "2026-05-01T00:00:00Z" },
+    ]);
+  }),
+
+  // GET /api/v1/liquidaciones/kpis
+  http.get(`${BASE_URL}/api/v1/liquidaciones/kpis`, () => {
+    return HttpResponse.json({
+      total_general: 90000,
+      total_nexo: 35000,
+      total_facturantes: 0,
+      docentes_liquidados: 2,
+      docentes_facturantes: 0,
+    });
+  }),
+
+  // GET /api/v1/liquidaciones/historial
+  http.get(`${BASE_URL}/api/v1/liquidaciones/historial`, () => {
+    return HttpResponse.json([
+      { cohorte_id: "co1", periodo: "2026-04", estado: "cerrada", total_consolidado: 85000, cerrada_at: "2026-04-30T23:59:00Z" },
+      { cohorte_id: "co1", periodo: "2026-05", estado: "abierta", total_consolidado: 90000, cerrada_at: null },
+    ]);
+  }),
+
+  // POST /api/v1/liquidaciones/calcular
+  http.post(`${BASE_URL}/api/v1/liquidaciones/calcular`, () => {
+    return HttpResponse.json([], { status: 200 });
+  }),
+
+  // POST /api/v1/liquidaciones/cerrar
+  http.post(`${BASE_URL}/api/v1/liquidaciones/cerrar`, () => {
+    return HttpResponse.json({ cerradas: 2 });
+  }),
+
+  // GET /api/v1/facturas
+  http.get(`${BASE_URL}/api/v1/facturas`, () => {
+    return HttpResponse.json([
+      { id: "f1", tenant_id: "t1", usuario_id: "u3", periodo: "2026-05", detalle: "Factura mayo 2026", referencia_archivo: null, tamano_kb: null, monto: 40000, estado: "pendiente", abonada_at: null, created_at: "2026-05-31T00:00:00Z" },
+    ]);
+  }),
+
+  // POST /api/v1/facturas
+  http.post(`${BASE_URL}/api/v1/facturas`, async ({ request }) => {
+    const body = (await request.json()) as { usuario_id: string; periodo: string; detalle: string };
+    return HttpResponse.json(
+      { id: "f2", tenant_id: "t1", usuario_id: body.usuario_id, periodo: body.periodo, detalle: body.detalle, referencia_archivo: null, tamano_kb: null, monto: null, estado: "pendiente", abonada_at: null, created_at: "2026-06-01T00:00:00Z" },
+      { status: 201 }
+    );
+  }),
+
+  // PATCH /api/v1/facturas/:id/estado
+  http.patch(`${BASE_URL}/api/v1/facturas/:id/estado`, ({ params }) => {
+    return HttpResponse.json({ id: params["id"], tenant_id: "t1", usuario_id: "u3", periodo: "2026-05", detalle: "Factura mayo 2026", referencia_archivo: null, tamano_kb: null, monto: 40000, estado: "abonada", abonada_at: "2026-06-01T10:00:00Z", created_at: "2026-05-31T00:00:00Z" });
+  }),
+
+  // DELETE /api/v1/facturas/:id
+  http.delete(`${BASE_URL}/api/v1/facturas/:id`, () => {
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // ---------------------------------------------------------------------------
+  // Admin module handlers
+  // ---------------------------------------------------------------------------
+
+  // GET /api/v1/admin/carreras
+  http.get(`${BASE_URL}/api/v1/admin/carreras`, () => {
+    return HttpResponse.json([
+      { id: "car1", tenant_id: "t1", codigo: "ING-INF", nombre: "Ingeniería Informática", estado: "activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
+      { id: "car2", tenant_id: "t1", codigo: "TEC-PROG", nombre: "Tecnicatura en Programación", estado: "activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
+    ]);
+  }),
+
+  // POST /api/v1/admin/carreras
+  http.post(`${BASE_URL}/api/v1/admin/carreras`, async ({ request }) => {
+    const body = (await request.json()) as { codigo: string; nombre: string };
+    return HttpResponse.json({ id: "car3", tenant_id: "t1", codigo: body.codigo, nombre: body.nombre, estado: "activa", created_at: "2026-06-01T00:00:00Z", updated_at: "2026-06-01T00:00:00Z" }, { status: 201 });
+  }),
+
+  // PATCH /api/v1/admin/carreras/:id
+  http.patch(`${BASE_URL}/api/v1/admin/carreras/:id`, async ({ params }) => {
+    return HttpResponse.json({ id: params["id"], tenant_id: "t1", codigo: "UPD", nombre: "Carrera actualizada", estado: "activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-06-01T00:00:00Z" });
+  }),
+
+  // GET /api/v1/admin/cohortes
+  http.get(`${BASE_URL}/api/v1/admin/cohortes`, () => {
+    return HttpResponse.json([
+      { id: "co1", tenant_id: "t1", carrera_id: "car1", nombre: "2026-S1", anio: 2026, vig_desde: "2026-03-01", vig_hasta: null, estado: "activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
+    ]);
+  }),
+
+  // POST /api/v1/admin/cohortes
+  http.post(`${BASE_URL}/api/v1/admin/cohortes`, async ({ request }) => {
+    const body = (await request.json()) as { nombre: string };
+    return HttpResponse.json({ id: "co2", tenant_id: "t1", carrera_id: "car1", nombre: body.nombre, anio: 2026, vig_desde: "2026-08-01", vig_hasta: null, estado: "activa", created_at: "2026-06-01T00:00:00Z", updated_at: "2026-06-01T00:00:00Z" }, { status: 201 });
+  }),
+
+  // GET /api/v1/admin/materias
+  http.get(`${BASE_URL}/api/v1/admin/materias`, () => {
+    return HttpResponse.json([
+      { id: "mat1", tenant_id: "t1", codigo: "AED", nombre: "Algoritmos y Estructuras de Datos", estado: "activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
+      { id: "mat2", tenant_id: "t1", codigo: "BD1", nombre: "Bases de Datos I", estado: "activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
+    ]);
+  }),
+
+  // POST /api/v1/admin/materias
+  http.post(`${BASE_URL}/api/v1/admin/materias`, async ({ request }) => {
+    const body = (await request.json()) as { codigo: string; nombre: string };
+    return HttpResponse.json({ id: "mat3", tenant_id: "t1", codigo: body.codigo, nombre: body.nombre, estado: "activa", created_at: "2026-06-01T00:00:00Z", updated_at: "2026-06-01T00:00:00Z" }, { status: 201 });
+  }),
+
+  // GET /api/v1/admin/usuarios
+  http.get(`${BASE_URL}/api/v1/admin/usuarios`, () => {
+    return HttpResponse.json([
+      { id: "u1", email: "profesor@test.com", nombre: "Juan Docente", estado: "activo", facturador: false, created_at: "2026-01-01T00:00:00Z" },
+      { id: "u2", email: "nexo@test.com", nombre: "María NEXO", estado: "activo", facturador: false, created_at: "2026-01-01T00:00:00Z" },
+      { id: "u3", email: "facturador@test.com", nombre: "Carlos Factura", estado: "activo", facturador: true, created_at: "2026-01-01T00:00:00Z" },
+    ]);
+  }),
+
+  // PATCH /api/v1/admin/usuarios/:id/estado
+  http.patch(`${BASE_URL}/api/v1/admin/usuarios/:id/estado`, async ({ request, params }) => {
+    const body = (await request.json()) as { estado: string };
+    return HttpResponse.json({ id: params["id"], email: "u@test.com", nombre: "Usuario", estado: body.estado, facturador: false, created_at: "2026-01-01T00:00:00Z" });
+  }),
+
+  // GET /api/v1/auditoria
+  http.get(`${BASE_URL}/api/v1/auditoria`, () => {
+    return HttpResponse.json([
+      { id: "aud1", tenant_id: "t1", usuario_id: "u1", accion: "LOGIN", detalle: { ip: "127.0.0.1" }, filas_afectadas: null, ip: "127.0.0.1", created_at: "2026-06-09T10:00:00Z" },
+      { id: "aud2", tenant_id: "t1", usuario_id: "u2", accion: "LIQUIDACION_CALCULAR", detalle: { cohorte_id: "co1", periodo: "2026-05" }, filas_afectadas: 3, ip: "192.168.1.1", created_at: "2026-06-09T11:00:00Z" },
+    ]);
+  }),
 ];

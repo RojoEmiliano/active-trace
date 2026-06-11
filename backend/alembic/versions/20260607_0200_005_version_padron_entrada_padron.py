@@ -7,7 +7,7 @@ Creates:
   - Composite indexes for efficient tenant-scoped queries
 
 Revision ID: a9c2e4f7b1d5
-Revises: 4b7e9a2f1c38 (004_audit_log)
+Revises: a3c7f1e8d02b (006_usuarios_y_asignaciones)
 Create Date: 2026-06-07 02:00:00.000000+00:00
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import UUID
 
 revision: str = "a9c2e4f7b1d5"
-down_revision: Union[str, None] = "4b7e9a2f1c38"
+down_revision: Union[str, None] = "a3c7f1e8d02b"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
