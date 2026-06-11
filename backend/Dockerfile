@@ -50,6 +50,13 @@ ENV PATH="/opt/venv/bin:$PATH"
 # Copy application source
 COPY app/ ./app/
 
+# Copy Alembic config + migrations (alembic.ini lives inside alembic/)
+COPY alembic/ ./alembic/
+
+# Copy entrypoint (runs migrations then starts uvicorn)
+COPY entrypoint.sh ./entrypoint.sh
+RUN chmod +x ./entrypoint.sh
+
 # Set Python path so imports work correctly
 ENV PYTHONPATH="/app"
 
@@ -66,5 +73,5 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" \
     || exit 1
 
-# Start uvicorn — production settings (no --reload)
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+# Start: run migrations then uvicorn
+CMD ["./entrypoint.sh"]

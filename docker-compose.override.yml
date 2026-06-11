@@ -1,0 +1,16 @@
+# docker-compose.override.yml — Dev-only overrides (auto-merged by Docker Compose)
+#
+# Mounts source code as volumes so backend changes apply with `docker compose restart api`
+# instead of requiring `docker compose build api`.
+#
+# NOT used in production (Easypanel uses the built image directly).
+
+services:
+  api:
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/alembic:/app/alembic
+
+  worker:
+    volumes:
+      - ./backend/app:/app/app

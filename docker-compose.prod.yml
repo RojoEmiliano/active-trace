@@ -1,0 +1,133 @@
+# docker-compose.prod.yml — activia-trace producción / staging (Easypanel)
+#
+# Servicios:
+#   postgres   — PostgreSQL con volumen persistente
+#   api        — FastAPI backend (Uvicorn)
+#   worker     — Background jobs (comunicaciones salientes)
+#   frontend   — React SPA (Nginx) + proxy /api → api:8000
+#
+# Setup en Easypanel:
+#   1. Crear un nuevo proyecto "activia-trace"
+#   2. Subir este archivo como docker-compose o crear los servicios individualmente
+#   3. Configurar las variables de entorno marcadas con <CHANGE_ME>
+#      directamente en la UI de Easypanel (no en archivo)
+#   4. Hacer deploy
+#
+# Variables requeridas (configurar en Easypanel → Environment):
+#   SECRET_KEY         — JWT signing key (>=32 chars)
+#   ENCRYPTION_KEY     — AES-256 key (exactamente 32 chars)
+#   POSTGRES_PASSWORD  — contraseña de la DB (al menos 20 chars)
+#
+# Variables opcionales (tienen defaults seguros):
+#   APP_ENV            — production
+#   LOG_LEVEL          — INFO
+#   N8N_WEBHOOK_URL    — URL webhook N8N (vacío = emails deshabilitados)
+#   OTLP_ENDPOINT      — endpoint OpenTelemetry (vacío = deshabilitado)
+
+version: "3.9"
+
+services:
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: activia_trace_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: activia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: activia_trace
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # No exponer puerto en producción — solo accesible internamente
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U activia -d activia_trace"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - internal
+
+  # ── FastAPI API ─────────────────────────────────────────────────────────────
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: activia_trace_api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://activia:${POSTGRES_PASSWORD}@postgres:5432/activia_trace
+      SECRET_KEY: ${SECRET_KEY}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      APP_ENV: ${APP_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
+      OTLP_ENDPOINT: ${OTLP_ENDPOINT:-}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-activia-trace-api}
+      WORKER_INTERVAL_SECONDS: ${WORKER_INTERVAL_SECONDS:-30}
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - internal
+
+  # ── Worker (background jobs) ────────────────────────────────────────────────
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: activia_trace_worker
+    restart: unless-stopped
+    command: ["python", "-m", "app.workers.main"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://activia:${POSTGRES_PASSWORD}@postgres:5432/activia_trace
+      SECRET_KEY: ${SECRET_KEY}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      APP_ENV: ${APP_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
+      WORKER_INTERVAL_SECONDS: ${WORKER_INTERVAL_SECONDS:-30}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+
+  # ── Frontend (React SPA + Nginx) ────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: activia_trace_frontend
+    restart: unless-stopped
+    ports:
+      # Easypanel lee este puerto para configurar el reverse proxy + SSL
+      - "80:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+
+# ── Volumes ──────────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+    driver: local
+
+# ── Networks ─────────────────────────────────────────────────────────────────
+networks:
+  internal:
+    driver: bridge
