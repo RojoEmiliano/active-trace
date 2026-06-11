@@ -213,6 +213,9 @@ Las siguientes preguntas que existían en versiones anteriores de este documento
 | PA-06 | Fórmula de liquidación: Base (por rol) + Plus (por clave × rol); ver RN-31 a RN-38 | [05_reglas_de_negocio.md](05_reglas_de_negocio.md) |
 | PA-07 | Cohortes exclusivas de una carrera — `carrera_id` FK obligatoria, unicidad `(tenant_id, carrera_id, nombre)`. Un alumno en múltiples carreras tiene una cohorte por carrera. | [09_decisiones_y_supuestos.md D14](09_decisiones_y_supuestos.md), [04_modelo_de_datos.md E2](04_modelo_de_datos.md) |
 | PA-21 | Impersonación via parámetro de petición: eliminada. La impersonación legítima requiere permiso explícito, sesión diferenciada y auditoría completa | [03_actores_y_roles.md §4](03_actores_y_roles.md), [`docs/ARQUITECTURA.md`](../docs/ARQUITECTURA.md) |
+| PA-22 | Las claves de grupo (`grupo`) son texto libre configurables por tenant (ADMIN crea los SalarioPlus con la clave que corresponda). No existe catálogo fijo. La implementación soporta cualquier clave como texto. | [04_modelo_de_datos.md E18](04_modelo_de_datos.md), [05_reglas_de_negocio.md RN-33](05_reglas_de_negocio.md) |
+| PA-23 | Si un docente tiene N comisiones de la misma categoría, acumula N × Plus(categoría, rol). No hay tope. Fórmula: Total = Base(rol) + Σ(Plus(grupo, rol) × N_comisiones_del_grupo). Ver RN-33 y RN-34. | [05_reglas_de_negocio.md RN-33 / RN-34](05_reglas_de_negocio.md) |
+| PA-25 | Para C-18: NEXO es un rol con base y plus propios, igual que PROFESOR/TUTOR/COORDINADOR. El flag `es_nexo` en Liquidacion diferencia el segmento en reportes (RN-36) pero no cambia el cálculo. Los permisos operativos amplios del NEXO se resuelven fuera del módulo de liquidaciones. | [04_modelo_de_datos.md E19](04_modelo_de_datos.md), [05_reglas_de_negocio.md RN-36](05_reglas_de_negocio.md) |
 
 ---
 
