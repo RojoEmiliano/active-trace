@@ -1,6 +1,14 @@
 """
 app/models/__init__.py — ORM model registry.
 
+C-18:
+  - SalarioBase (salario_base table) — grilla salarial base por rol
+  - SalarioPlus (salario_plus table) — plus por grupo/rol
+  - Liquidacion (liquidacion table) — resultado calculado por docente/período
+  - Factura (factura table) — comprobante de docente facturante
+  - LiquidacionEstado (enum) — abierta/cerrada
+  - FacturaEstado (enum) — pendiente/abonada
+
 C-20:
   - HiloMensaje (hilos_mensaje table) — hilo de mensajería interna
   - MensajeInterno (mensajes_internos table) — mensaje individual en un hilo
@@ -100,6 +108,13 @@ from app.models.programa_materia import ProgramaMateria  # noqa: F401
 from app.models.fecha_academica import FechaAcademica, TipoFechaAcademica  # noqa: F401
 from app.tareas.models import Tarea, ComentarioTarea, EstadoTarea  # noqa: F401
 from app.models.mensajeria import HiloMensaje, MensajeInterno, ParticipanteHilo  # noqa: F401
+from app.models.liquidacion import (  # noqa: F401
+    SalarioBase,
+    SalarioPlus,
+    Liquidacion,
+    LiquidacionEstado,
+)
+from app.models.factura import Factura, FacturaEstado  # noqa: F401
 
 __all__ = [
     "Tenant",
@@ -152,4 +167,10 @@ __all__ = [
     "HiloMensaje",
     "MensajeInterno",
     "ParticipanteHilo",
+    "SalarioBase",
+    "SalarioPlus",
+    "Liquidacion",
+    "LiquidacionEstado",
+    "Factura",
+    "FacturaEstado",
 ]

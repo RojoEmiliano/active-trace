@@ -16,7 +16,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
@@ -135,6 +135,8 @@ def _register_routers(application: FastAPI) -> None:
     from app.api.v1.routers.auditoria import router as auditoria_router
     from app.api.v1.routers.perfil import router as perfil_router
     from app.api.v1.routers.inbox import router as inbox_router
+    from app.api.v1.routers.liquidaciones import router as liquidaciones_router
+    from app.api.v1.routers.facturas import router as facturas_router
 
     application.include_router(health_router)
     application.include_router(auth_router)
@@ -161,10 +163,22 @@ def _register_routers(application: FastAPI) -> None:
     application.include_router(auditoria_router)
     application.include_router(perfil_router)
     application.include_router(inbox_router)
+    application.include_router(liquidaciones_router)
+    application.include_router(facturas_router)
 
 
 def _register_middleware(application: FastAPI) -> None:
     """Register application middleware."""
+    from app.core.request_context import current_request_ip, current_request_ua
+
+    @application.middleware("http")
+    async def request_context_middleware(request: Request, call_next):
+        ip = request.client.host if request.client else None
+        ua = request.headers.get("user-agent")
+        current_request_ip.set(ip)
+        current_request_ua.set(ua)
+        return await call_next(request)
+
     # CORS — permissive in development, tighten in production via env config.
     application.add_middleware(
         CORSMiddleware,
