@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.permissions import require_permission
+from app.core.permissions import require_any_permission, require_permission
 from app.schemas.rbac import (
     PermisoOut,
     RolCreate,
@@ -54,7 +54,7 @@ async def list_permisos(
     status_code=status.HTTP_200_OK,
 )
 async def list_roles(
-    _: None = Depends(require_permission("rbac:admin")),
+    _: None = Depends(require_any_permission("rbac:admin", "equipos:asignar")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[RolOut]:

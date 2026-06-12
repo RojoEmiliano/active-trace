@@ -1,16 +1,69 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useAsignaciones } from "../hooks/useEquipos";
+import { useAsignaciones, useRoles, useCrearAsignacion } from "../hooks/useEquipos";
+import { useUsuariosAdmin } from "@/features/admin/hooks/useAdmin";
+import { useCohortes } from "@/features/admin/hooks/useAdmin";
 import type { AsignacionRead } from "../types";
+
+interface NuevaAsignForm {
+  usuario_id: string;
+  rol_id: string;
+  desde: string;
+  hasta: string;
+  cohorte_id: string;
+}
+
+const FORM_VACIO: NuevaAsignForm = {
+  usuario_id: "", rol_id: "", desde: new Date().toISOString().slice(0, 10),
+  hasta: "", cohorte_id: "",
+};
 
 export function EquiposPage() {
   const { data, isLoading, isError, refetch } = useAsignaciones();
   const [filtroEstado, setFiltroEstado] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState<NuevaAsignForm>(FORM_VACIO);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const { data: roles } = useRoles();
+  const { data: usuarios } = useUsuariosAdmin({ estado: "activo" });
+  const { data: cohortes } = useCohortes();
+  const crearMutation = useCrearAsignacion();
 
   const asignaciones: AsignacionRead[] = data ?? [];
   const filtradas = filtroEstado
     ? asignaciones.filter((a) => a.estado_vigencia === filtroEstado)
     : asignaciones;
+
+  function handleField(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
+    const { name, value } = e.target;
+    setForm((p) => ({ ...p, [name]: value }));
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    if (!form.usuario_id || !form.rol_id || !form.desde) {
+      setFormError("Docente, rol y fecha de inicio son obligatorios.");
+      return;
+    }
+    crearMutation.mutate(
+      {
+        usuario_id: form.usuario_id,
+        rol_id: form.rol_id,
+        desde: form.desde,
+        ...(form.hasta ? { hasta: form.hasta } : {}),
+        ...(form.cohorte_id ? { cohorte_id: form.cohorte_id } : {}),
+      },
+      {
+        onSuccess: () => { setForm(FORM_VACIO); setShowForm(false); },
+        onError: (err: unknown) => {
+          const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+          setFormError(detail ?? "No se pudo crear la asignación.");
+        },
+      }
+    );
+  }
 
   return (
     <div className="max-w-5xl">
@@ -22,9 +75,15 @@ export function EquiposPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          <button
+            onClick={() => { setShowForm((v) => !v); setFormError(null); }}
+            className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+          >
+            {showForm ? "Cancelar" : "Nueva asignación"}
+          </button>
           <Link
             to="/coordinacion/equipos/masiva"
-            className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+            className="px-3 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50"
           >
             Asignación masiva
           </Link>
@@ -36,6 +95,63 @@ export function EquiposPage() {
           </Link>
         </div>
       </div>
+
+      {showForm && (
+        <form onSubmit={handleSubmit} className="border border-neutral-200 rounded-lg p-4 mb-6 bg-neutral-50">
+          <h2 className="text-sm font-semibold text-neutral-700 mb-4">Nueva asignación</h2>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Docente *</label>
+              <select name="usuario_id" value={form.usuario_id} onChange={handleField} required
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
+                <option value="">Seleccioná un docente</option>
+                {usuarios?.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {[u.apellidos, u.nombre].filter(Boolean).join(", ") || u.email}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Rol *</label>
+              <select name="rol_id" value={form.rol_id} onChange={handleField} required
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
+                <option value="">Seleccioná un rol</option>
+                {roles?.map((r) => (
+                  <option key={r.id} value={r.id}>{r.nombre}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Desde *</label>
+              <input name="desde" type="date" value={form.desde} onChange={handleField} required
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Hasta (opcional)</label>
+              <input name="hasta" type="date" value={form.hasta} onChange={handleField}
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Cohorte (opcional)</label>
+              <select name="cohorte_id" value={form.cohorte_id} onChange={handleField}
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
+                <option value="">Sin cohorte</option>
+                {cohortes?.map((c) => (
+                  <option key={c.id} value={c.id}>{c.nombre}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          {formError && <p className="mt-3 text-sm text-red-600">{formError}</p>}
+          <div className="mt-4">
+            <button type="submit" disabled={crearMutation.isPending}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+              {crearMutation.isPending ? "Guardando..." : "Crear asignación"}
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="mb-4">
         <select

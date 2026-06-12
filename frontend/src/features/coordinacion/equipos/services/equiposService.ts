@@ -9,6 +9,28 @@ import type {
 
 const BASE = "/api/v1/equipos";
 
+export interface RolItem { id: string; nombre: string; }
+
+export interface AsignacionCreatePayload {
+  usuario_id: string;
+  rol_id: string;
+  desde: string;
+  hasta?: string;
+  cohorte_id?: string;
+  materia_id?: string;
+  carrera_id?: string;
+}
+
+export async function getRoles(): Promise<RolItem[]> {
+  const { data } = await apiClient.get<{ id: string; nombre: string }[]>("/api/v1/rbac/roles");
+  return data;
+}
+
+export async function postAsignacion(payload: AsignacionCreatePayload): Promise<AsignacionRead> {
+  const { data } = await apiClient.post<AsignacionRead>("/api/v1/asignaciones/", payload);
+  return data;
+}
+
 export async function getMisAsignaciones(): Promise<AsignacionRead[]> {
   const { data } = await apiClient.get<AsignacionRead[]>(`${BASE}/mis-asignaciones`);
   return data;
