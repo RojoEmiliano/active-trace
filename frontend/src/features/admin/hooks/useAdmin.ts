@@ -4,11 +4,14 @@ import { getCohortes, postCohorte, patchCohorte } from "../services/cohorteServi
 import { getMaterias, postMateria, patchMateria } from "../services/materiaService";
 import {
   getUsuarios,
+  getUsuarioById,
   postUsuario,
+  patchUsuario,
   patchUsuarioEstado,
   patchUsuarioFacturador,
   type UsuarioFiltros,
   type UsuarioCreatePayload,
+  type UsuarioUpdatePayload,
 } from "../services/usuarioAdminService";
 import { getAuditoriaLog } from "../services/auditoriaService";
 import type { CarreraForm, CohorteForm, MateriaForm, AuditFiltros } from "../types";
@@ -87,6 +90,23 @@ export function useCreateUsuario() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: UsuarioCreatePayload) => postUsuario(payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "usuarios"] }),
+  });
+}
+
+export function useUsuarioAdminById(id: string | null) {
+  return useQuery({
+    queryKey: ["admin", "usuarios", id],
+    queryFn: () => getUsuarioById(id!),
+    enabled: !!id,
+  });
+}
+
+export function useUpdateUsuario() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UsuarioUpdatePayload }) =>
+      patchUsuario(id, payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "usuarios"] }),
   });
 }
