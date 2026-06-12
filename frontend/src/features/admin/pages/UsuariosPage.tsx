@@ -1,9 +1,32 @@
 import { useState } from "react";
-import { useUsuariosAdmin, useUpdateUsuarioEstado, useUpdateUsuarioFacturador } from "../hooks/useAdmin";
+import { useUsuariosAdmin, useUpdateUsuarioEstado, useUpdateUsuarioFacturador, useCreateUsuario } from "../hooks/useAdmin";
+
+interface NuevoUsuarioForm {
+  email: string;
+  password: string;
+  nombre: string;
+  apellidos: string;
+  regional: string;
+  legajo: string;
+  facturador: boolean;
+}
+
+const FORM_INICIAL: NuevoUsuarioForm = {
+  email: "",
+  password: "",
+  nombre: "",
+  apellidos: "",
+  regional: "",
+  legajo: "",
+  facturador: false,
+};
 
 export function UsuariosPage() {
   const [search, setSearch] = useState("");
   const [estado, setEstado] = useState<"" | "activo" | "inactivo">("");
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState<NuevoUsuarioForm>(FORM_INICIAL);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const filtros = {
     ...(search ? { search } : {}),
@@ -13,6 +36,7 @@ export function UsuariosPage() {
   const { data, isLoading } = useUsuariosAdmin(filtros);
   const updateEstadoMutation = useUpdateUsuarioEstado();
   const updateFacturadorMutation = useUpdateUsuarioFacturador();
+  const createMutation = useCreateUsuario();
 
   function toggleEstado(id: string, estadoActual: "activo" | "inactivo") {
     const nuevoEstado = estadoActual === "activo" ? "inactivo" : "activo";
@@ -23,9 +47,102 @@ export function UsuariosPage() {
     updateFacturadorMutation.mutate({ id, facturador: !actual });
   }
 
+  function handleField(e: React.ChangeEvent<HTMLInputElement>) {
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    if (!form.email || !form.password) {
+      setFormError("Email y contraseña son obligatorios.");
+      return;
+    }
+    const payload = {
+      email: form.email,
+      password: form.password,
+      ...(form.nombre ? { nombre: form.nombre } : {}),
+      ...(form.apellidos ? { apellidos: form.apellidos } : {}),
+      ...(form.regional ? { regional: form.regional } : {}),
+      ...(form.legajo ? { legajo: form.legajo } : {}),
+      facturador: form.facturador,
+    };
+    createMutation.mutate(payload, {
+      onSuccess: () => {
+        setForm(FORM_INICIAL);
+        setShowForm(false);
+      },
+      onError: (err: unknown) => {
+        const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+        setFormError(detail ?? "No se pudo crear el usuario.");
+      },
+    });
+  }
+
   return (
     <div className="max-w-4xl">
-      <h1 className="text-xl font-bold text-neutral-800 mb-6">Usuarios</h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-xl font-bold text-neutral-800">Usuarios</h1>
+        <button
+          onClick={() => { setShowForm((v) => !v); setFormError(null); }}
+          className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+        >
+          {showForm ? "Cancelar" : "Nuevo usuario"}
+        </button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={handleSubmit} className="border border-neutral-200 rounded-lg p-4 mb-6 bg-neutral-50">
+          <h2 className="text-sm font-semibold text-neutral-700 mb-4">Nuevo usuario</h2>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Email *</label>
+              <input name="email" value={form.email} onChange={handleField} type="email" required
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Contraseña *</label>
+              <input name="password" value={form.password} onChange={handleField} type="password" required
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Nombre</label>
+              <input name="nombre" value={form.nombre} onChange={handleField}
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Apellidos</label>
+              <input name="apellidos" value={form.apellidos} onChange={handleField}
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Regional</label>
+              <input name="regional" value={form.regional} onChange={handleField}
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Legajo</label>
+              <input name="legajo" value={form.legajo} onChange={handleField}
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div className="col-span-2 flex items-center gap-2">
+              <input name="facturador" id="nuevo-facturador" type="checkbox" checked={form.facturador} onChange={handleField}
+                className="h-4 w-4 rounded border-neutral-300" />
+              <label htmlFor="nuevo-facturador" className="text-sm text-neutral-700">
+                Facturador (emite facturas en lugar de recibir liquidación)
+              </label>
+            </div>
+          </div>
+          {formError && <p className="mt-3 text-sm text-red-600">{formError}</p>}
+          <div className="mt-4">
+            <button type="submit" disabled={createMutation.isPending}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+              {createMutation.isPending ? "Creando..." : "Crear usuario"}
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="flex gap-4 mb-4">
         <input

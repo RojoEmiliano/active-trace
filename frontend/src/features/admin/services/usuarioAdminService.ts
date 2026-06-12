@@ -8,6 +8,21 @@ export interface UsuarioFiltros {
   estado?: "activo" | "inactivo";
 }
 
+export interface UsuarioCreatePayload {
+  email: string;
+  password: string;
+  nombre?: string;
+  apellidos?: string;
+  regional?: string;
+  legajo?: string;
+  facturador?: boolean;
+}
+
+export async function postUsuario(payload: UsuarioCreatePayload): Promise<UsuarioAdmin> {
+  const { data } = await apiClient.post<UsuarioAdmin>(BASE + "/", payload);
+  return data;
+}
+
 export async function getUsuarios(params?: UsuarioFiltros): Promise<UsuarioAdmin[]> {
   const { data } = await apiClient.get<UsuarioAdmin[]>(BASE, { params });
   return data;
