@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useHistorial } from "../hooks/useLiquidaciones";
 import { useCohortes } from "@/features/admin/hooks/useAdmin";
 
@@ -13,6 +14,9 @@ export function HistorialPage() {
 
   return (
     <div className="max-w-3xl">
+      <Link to="/liquidaciones" className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline mb-4">
+        ← Volver a Liquidaciones
+      </Link>
       <h1 className="text-xl font-bold text-neutral-800 mb-6">Historial de liquidaciones</h1>
 
       <div className="mb-6 w-72">

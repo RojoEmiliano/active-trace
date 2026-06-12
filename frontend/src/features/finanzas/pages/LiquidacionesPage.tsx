@@ -108,7 +108,8 @@ export function LiquidacionesPage() {
 
       {/* Acciones */}
       {cohorteId && periodo && (
-        <div className="flex gap-3 mb-4">
+        <div className="flex flex-col gap-2 mb-4">
+          <div className="flex gap-3">
           <button
             onClick={handleCalcular}
             disabled={hayCerradas || calcularMutation.isPending}
@@ -124,6 +125,17 @@ export function LiquidacionesPage() {
             >
               {cerrarMutation.isPending ? "Cerrando..." : "Cerrar período"}
             </button>
+          )}
+          </div>
+          {calcularMutation.isError && (
+            <p className="text-sm text-red-600">
+              Error: {(calcularMutation.error as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? "No se pudo calcular el período."}
+            </p>
+          )}
+          {cerrarMutation.isError && (
+            <p className="text-sm text-red-600">
+              Error: {(cerrarMutation.error as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? "No se pudo cerrar el período."}
+            </p>
           )}
         </div>
       )}

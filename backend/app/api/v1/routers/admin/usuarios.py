@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
-from app.core.permissions import require_permission
+from app.core.permissions import require_any_permission, require_permission
 from app.models.usuario import Usuario, UsuarioEstado
 from app.schemas.usuario import UsuarioCreate, UsuarioRead, UsuarioUpdate
 from app.services.usuario_service import UsuarioService
@@ -41,7 +41,7 @@ async def crear_usuario(
 @router.get("/", response_model=list[UsuarioRead], status_code=status.HTTP_200_OK)
 async def listar_usuarios(
     estado: UsuarioEstado | None = Query(default=None),
-    _: None = Depends(require_permission("usuarios:gestionar")),
+    _: None = Depends(require_any_permission("usuarios:gestionar", "facturas:gestionar", "liquidaciones:operar")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[UsuarioRead]:

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -34,6 +35,9 @@ export function GrillaSalarialPage() {
 
   return (
     <div className="max-w-4xl">
+      <Link to="/liquidaciones" className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline mb-4">
+        ← Volver a Liquidaciones
+      </Link>
       <h1 className="text-xl font-bold text-neutral-800 mb-6">Grilla Salarial</h1>
 
       {/* Tabs */}

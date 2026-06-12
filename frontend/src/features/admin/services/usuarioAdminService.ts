@@ -20,3 +20,11 @@ export async function patchUsuarioEstado(
   const { data } = await apiClient.patch<UsuarioAdmin>(`${BASE}/${id}`, { estado });
   return data;
 }
+
+export async function patchUsuarioFacturador(
+  id: string,
+  facturador: boolean
+): Promise<UsuarioAdmin> {
+  const { data } = await apiClient.patch<UsuarioAdmin>(`${BASE}/${id}`, { facturador });
+  return data;
+}

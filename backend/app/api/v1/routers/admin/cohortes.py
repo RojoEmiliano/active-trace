@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
-from app.core.permissions import require_permission
+from app.core.permissions import require_any_permission, require_permission
 from app.models.cohorte import CohorteEstado
 from app.models.usuario import Usuario
 from app.schemas.cohorte import CohorteCreate, CohorteRead, CohorteUpdate
@@ -69,7 +69,7 @@ async def listar_cohortes(
         default=None,
         description="Filtrar por estado: Activa o Inactiva",
     ),
-    _: None = Depends(require_permission("estructura:gestionar")),
+    _: None = Depends(require_any_permission("estructura:gestionar", "liquidaciones:operar", "equipos:asignar", "comunicacion:enviar")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[CohorteRead]:
@@ -91,7 +91,7 @@ async def listar_cohortes(
 )
 async def obtener_cohorte(
     cohorte_id: uuid.UUID,
-    _: None = Depends(require_permission("estructura:gestionar")),
+    _: None = Depends(require_any_permission("estructura:gestionar", "liquidaciones:operar", "equipos:asignar", "comunicacion:enviar")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> CohorteRead:

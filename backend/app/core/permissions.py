@@ -27,16 +27,27 @@ from app.models.usuario import Usuario
 from app.services.rbac_service import RBACService
 
 
+def require_any_permission(*permisos: str) -> Callable:
+    """Factory que verifica que el usuario tenga AL MENOS UNO de los permisos dados (OR lógico)."""
+
+    async def _dependency(
+        current_user: Usuario = Depends(get_current_user),
+        session: AsyncSession = Depends(get_db),
+    ) -> None:
+        service = RBACService(session)
+        for permiso in permisos:
+            if await service.tiene_permiso(current_user.id, current_user.tenant_id, permiso):
+                return
+        raise HTTPException(
+            status_code=403,
+            detail=f"Permiso insuficiente: se requiere uno de {list(permisos)}",
+        )
+
+    return _dependency
+
+
 def require_permission(permiso: str) -> Callable:
-    """Factory que devuelve una FastAPI Dependency que verifica el permiso dado.
-
-    Args:
-        permiso: String 'modulo:accion' requerido para acceder al endpoint.
-
-    Returns:
-        Una corrutina de dependencia que retorna None si el check pasa,
-        o eleva HTTPException(403) si el usuario no tiene el permiso.
-    """
+    """Factory que devuelve una FastAPI Dependency que verifica el permiso dado."""
 
     async def _dependency(
         current_user: Usuario = Depends(get_current_user),

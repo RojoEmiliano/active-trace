@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useUsuariosAdmin, useUpdateUsuarioEstado } from "../hooks/useAdmin";
+import { useUsuariosAdmin, useUpdateUsuarioEstado, useUpdateUsuarioFacturador } from "../hooks/useAdmin";
 
 export function UsuariosPage() {
   const [search, setSearch] = useState("");
@@ -12,10 +12,15 @@ export function UsuariosPage() {
 
   const { data, isLoading } = useUsuariosAdmin(filtros);
   const updateEstadoMutation = useUpdateUsuarioEstado();
+  const updateFacturadorMutation = useUpdateUsuarioFacturador();
 
   function toggleEstado(id: string, estadoActual: "activo" | "inactivo") {
     const nuevoEstado = estadoActual === "activo" ? "inactivo" : "activo";
     updateEstadoMutation.mutate({ id, estado: nuevoEstado });
+  }
+
+  function toggleFacturador(id: string, actual: boolean) {
+    updateFacturadorMutation.mutate({ id, facturador: !actual });
   }
 
   return (
@@ -73,13 +78,20 @@ export function UsuariosPage() {
                     </span>
                   )}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-3 flex gap-3">
                   <button
                     onClick={() => toggleEstado(usuario.id, usuario.estado)}
                     disabled={updateEstadoMutation.isPending}
                     className="text-xs text-neutral-500 hover:underline disabled:opacity-50"
                   >
                     {usuario.estado === "activo" ? "Desactivar" : "Activar"}
+                  </button>
+                  <button
+                    onClick={() => toggleFacturador(usuario.id, usuario.facturador ?? false)}
+                    disabled={updateFacturadorMutation.isPending}
+                    className={`text-xs hover:underline disabled:opacity-50 ${usuario.facturador ? "text-purple-600" : "text-neutral-400"}`}
+                  >
+                    {usuario.facturador ? "Quitar factura" : "Activar factura"}
                   </button>
                 </td>
               </tr>

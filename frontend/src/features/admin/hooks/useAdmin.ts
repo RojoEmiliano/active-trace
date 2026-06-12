@@ -5,6 +5,7 @@ import { getMaterias, postMateria, patchMateria } from "../services/materiaServi
 import {
   getUsuarios,
   patchUsuarioEstado,
+  patchUsuarioFacturador,
   type UsuarioFiltros,
 } from "../services/usuarioAdminService";
 import { getAuditoriaLog } from "../services/auditoriaService";
@@ -92,6 +93,15 @@ export function useUpdateUsuarioEstado() {
   return useMutation({
     mutationFn: ({ id, estado }: { id: string; estado: "activo" | "inactivo" }) =>
       patchUsuarioEstado(id, estado),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "usuarios"] }),
+  });
+}
+
+export function useUpdateUsuarioFacturador() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, facturador }: { id: string; facturador: boolean }) =>
+      patchUsuarioFacturador(id, facturador),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "usuarios"] }),
   });
 }

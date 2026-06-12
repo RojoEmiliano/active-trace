@@ -1,13 +1,16 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { facturaFormSchema, type FacturaForm, type Factura } from "../types";
 import { useFacturas, useCreateFactura, useMarcarAbonada, useDeleteFactura } from "../hooks/useFacturas";
+import { useUsuariosAdmin } from "@/features/admin/hooks/useAdmin";
 
 export function FacturasPage() {
   const [usuarioId, setUsuarioId] = useState("");
   const [periodo, setPeriodo] = useState("");
   const [estado, setEstado] = useState<"" | "pendiente" | "abonada">("");
+  const { data: usuarios } = useUsuariosAdmin({ estado: "activo" });
   const [showForm, setShowForm] = useState(false);
 
   const filtros = {
@@ -52,6 +55,9 @@ export function FacturasPage() {
 
   return (
     <div className="max-w-5xl">
+      <Link to="/liquidaciones" className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline mb-4">
+        ← Volver a Liquidaciones
+      </Link>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-bold text-neutral-800">Facturas</h1>
         <button
@@ -69,13 +75,20 @@ export function FacturasPage() {
           <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="fact-usuario" className="block text-sm font-medium text-neutral-700 mb-1">
-                Usuario ID
+                Docente
               </label>
-              <input
+              <select
                 id="fact-usuario"
                 {...register("usuario_id")}
                 className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
-              />
+              >
+                <option value="">Seleccioná un docente</option>
+                {usuarios?.filter((u) => u.facturador).map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.apellidos}, {u.nombre}
+                  </option>
+                ))}
+              </select>
               {errors.usuario_id && <p className="mt-1 text-xs text-red-600">{errors.usuario_id.message}</p>}
             </div>
             <div>
@@ -128,12 +141,18 @@ export function FacturasPage() {
 
       {/* Filtros */}
       <div className="flex gap-4 mb-4">
-        <input
+        <select
           value={usuarioId}
           onChange={(e) => setUsuarioId(e.target.value)}
-          placeholder="Filtrar por usuario ID..."
           className="border border-neutral-300 rounded-lg px-3 py-2 text-sm w-56"
-        />
+        >
+          <option value="">Todos los docentes</option>
+          {usuarios?.filter((u) => u.facturador).map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.apellidos}, {u.nombre}
+            </option>
+          ))}
+        </select>
         <input
           value={periodo}
           onChange={(e) => setPeriodo(e.target.value)}
