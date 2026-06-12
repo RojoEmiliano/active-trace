@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAsignaciones, useRoles, useCrearAsignacion } from "../hooks/useEquipos";
-import { useUsuariosAdmin } from "@/features/admin/hooks/useAdmin";
-import { useCohortes } from "@/features/admin/hooks/useAdmin";
+import { useUsuariosAdmin, useCohortes, useMaterias } from "@/features/admin/hooks/useAdmin";
 import type { AsignacionRead } from "../types";
 
 interface NuevaAsignForm {
@@ -11,11 +10,13 @@ interface NuevaAsignForm {
   desde: string;
   hasta: string;
   cohorte_id: string;
+  materia_id: string;
+  carrera_id: string;
 }
 
 const FORM_VACIO: NuevaAsignForm = {
   usuario_id: "", rol_id: "", desde: new Date().toISOString().slice(0, 10),
-  hasta: "", cohorte_id: "",
+  hasta: "", cohorte_id: "", materia_id: "", carrera_id: "",
 };
 
 export function EquiposPage() {
@@ -28,6 +29,7 @@ export function EquiposPage() {
   const { data: roles } = useRoles();
   const { data: usuarios } = useUsuariosAdmin({ estado: "activo" });
   const { data: cohortes } = useCohortes();
+  const { data: materias } = useMaterias();
   const crearMutation = useCrearAsignacion();
 
   const asignaciones: AsignacionRead[] = data ?? [];
@@ -54,6 +56,8 @@ export function EquiposPage() {
         desde: form.desde,
         ...(form.hasta ? { hasta: form.hasta } : {}),
         ...(form.cohorte_id ? { cohorte_id: form.cohorte_id } : {}),
+        ...(form.materia_id ? { materia_id: form.materia_id } : {}),
+        ...(form.carrera_id ? { carrera_id: form.carrera_id } : {}),
       },
       {
         onSuccess: () => { setForm(FORM_VACIO); setShowForm(false); },
@@ -132,7 +136,17 @@ export function EquiposPage() {
               <input name="hasta" type="date" value={form.hasta} onChange={handleField}
                 className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
             </div>
-            <div className="col-span-2">
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">Materia (opcional)</label>
+              <select name="materia_id" value={form.materia_id} onChange={handleField}
+                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
+                <option value="">Sin materia</option>
+                {materias?.map((m) => (
+                  <option key={m.id} value={m.id}>{m.nombre}</option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className="block text-sm font-medium text-neutral-700 mb-1">Cohorte (opcional)</label>
               <select name="cohorte_id" value={form.cohorte_id} onChange={handleField}
                 className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
