@@ -519,13 +519,40 @@ C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 →
   - `knowledge-base/06_funcionalidades.md` Épicas 9, 10, 5
   - `knowledge-base/07_flujos_principales.md` FL-08, FL-11, FL-12
 
+### [C-25] `mejoras-admin-f4`
+- **Estado**: `[x]` completo
+- **Scope**:
+  - Formulario de alta de usuario (email, password, nombre, apellidos, regional, legajo, facturador).
+  - Formulario de edición completa de usuario (banco, CBU, alias CBU, CUIL, DNI, legajo profesional, facturador) con pre-llenado via GET por ID.
+  - Toggle "Activar factura / Quitar factura" por fila en tabla de usuarios.
+  - `require_any_permission` en endpoints de usuarios y cohortes para acceso multi-rol (FINANZAS, COORDINADOR).
+  - Fix `session.refresh()` sobre objetos Pydantic en routers de liquidaciones y facturas.
+  - UX Finanzas: botones volver, dropdown filtrado a facturador=true, feedback de error en calcular/cerrar.
+- **Dependencias**: `C-24`
+- **Governance**: BAJO
+- **Leer antes**:
+  - `knowledge-base/06_funcionalidades.md` F4.1
+  - `knowledge-base/03_actores_y_roles.md`
+
+### [C-26] `gestion-asignaciones-ui`
+- **Estado**: `[x]` completo
+- **Scope**:
+  - Formulario de nueva asignación individual en Coordinación → Equipos: docente, rol, materia (opcional), cohorte (opcional), vigencia desde/hasta.
+  - `GET /api/v1/rbac/roles` accesible por `equipos:asignar` (ADMIN y COORDINADOR).
+  - Hooks y servicios: `useRoles`, `useCrearAsignacion`, `getRoles`, `postAsignacion`.
+- **Dependencias**: `C-23`, `C-25`
+- **Governance**: BAJO
+- **Leer antes**:
+  - `knowledge-base/04_modelo_de_datos.md` §Asignacion
+  - `knowledge-base/06_funcionalidades.md` F4.3
+
 ---
 
 ## Resumen
 
 | Métrica | Valor |
 |---------|-------|
-| Total de changes | 24 |
+| Total de changes | 26 |
 | Fases | 6 (FASE 0 a FASE 5) |
 | Camino crítico | 10 changes (`C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 → C-12`) |
 | Gates de paralelismo | 11 (GATE 0 a GATE 10) |
