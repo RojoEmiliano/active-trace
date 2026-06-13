@@ -1,4 +1,4 @@
-import api from "@/shared/services/api";
+import { apiClient as api } from "@/shared/services/api";
 
 export interface MensajeData {
   id: string;

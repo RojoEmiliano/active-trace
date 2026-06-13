@@ -16,9 +16,20 @@ function formatFecha(iso: string): string {
   });
 }
 
-function autorLabel(autorId: string, userId: string): string {
+function buildNombreMap(
+  usuarios: { id: string; nombre: string | null; apellidos: string | null; email: string }[] | undefined
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const u of usuarios ?? []) {
+    const nombre = [u.nombre, u.apellidos].filter(Boolean).join(" ") || u.email;
+    map.set(u.id, nombre);
+  }
+  return map;
+}
+
+function autorLabel(autorId: string, userId: string, nombreMap: Map<string, string>): string {
   if (autorId === userId) return "Yo";
-  return autorId.slice(0, 8) + "…";
+  return nombreMap.get(autorId) ?? autorId.slice(0, 8) + "…";
 }
 
 // ---------------------------------------------------------------------------
@@ -28,11 +39,12 @@ function autorLabel(autorId: string, userId: string): string {
 interface ConversacionProps {
   hilo: HiloData;
   userId: string;
+  nombreMap: Map<string, string>;
   onReply: (cuerpo: string) => void;
   isReplying: boolean;
 }
 
-function Conversacion({ hilo, userId, onReply, isReplying }: ConversacionProps) {
+function Conversacion({ hilo, userId, nombreMap, onReply, isReplying }: ConversacionProps) {
   const [texto, setTexto] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -63,7 +75,7 @@ function Conversacion({ hilo, userId, onReply, isReplying }: ConversacionProps) 
 
       <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
         {hilo.mensajes.map((m) => (
-          <MensajeBurbuja key={m.id} mensaje={m} userId={userId} />
+          <MensajeBurbuja key={m.id} mensaje={m} userId={userId} nombreMap={nombreMap} />
         ))}
         <div ref={bottomRef} />
       </div>
@@ -96,7 +108,15 @@ function Conversacion({ hilo, userId, onReply, isReplying }: ConversacionProps) 
   );
 }
 
-function MensajeBurbuja({ mensaje, userId }: { mensaje: MensajeData; userId: string }) {
+function MensajeBurbuja({
+  mensaje,
+  userId,
+  nombreMap,
+}: {
+  mensaje: MensajeData;
+  userId: string;
+  nombreMap: Map<string, string>;
+}) {
   const esMio = mensaje.autor_id === userId;
   return (
     <div className={`flex ${esMio ? "justify-end" : "justify-start"}`}>
@@ -108,7 +128,7 @@ function MensajeBurbuja({ mensaje, userId }: { mensaje: MensajeData; userId: str
         }`}
       >
         <p className={`text-xs font-medium mb-1 ${esMio ? "text-blue-200" : "text-neutral-500"}`}>
-          {autorLabel(mensaje.autor_id, userId)}
+          {autorLabel(mensaje.autor_id, userId, nombreMap)}
         </p>
         <p className="whitespace-pre-wrap">{mensaje.cuerpo}</p>
         <p className={`text-xs mt-1 text-right ${esMio ? "text-blue-300" : "text-neutral-400"}`}>
@@ -275,6 +295,9 @@ export function InboxPage() {
   const userId = user?.id ?? "";
   const puedeVerUsuarios = permissions.includes("usuarios:gestionar");
 
+  const { data: usuarios } = useUsuariosAdmin(undefined, puedeVerUsuarios);
+  const nombreMap = buildNombreMap(usuarios);
+
   const { data: hilos, isLoading, refetch } = useHilosQuery();
   const createHilo = useCreateHilo();
   const replyMensaje = useReplyMensaje();
@@ -379,6 +402,7 @@ export function InboxPage() {
           <Conversacion
             hilo={hiloSeleccionado}
             userId={userId}
+            nombreMap={nombreMap}
             onReply={handleReply}
             isReplying={replyMensaje.isPending}
           />

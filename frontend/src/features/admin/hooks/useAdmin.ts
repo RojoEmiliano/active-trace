@@ -126,10 +126,11 @@ export function useUpdateUsuario() {
   });
 }
 
-export function useUsuariosAdmin(params?: UsuarioFiltros) {
+export function useUsuariosAdmin(params?: UsuarioFiltros, enabled = true) {
   return useQuery({
     queryKey: ["admin", "usuarios", params],
     queryFn: () => getUsuarios(params),
+    enabled,
   });
 }
 
