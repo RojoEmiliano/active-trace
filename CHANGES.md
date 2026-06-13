@@ -548,6 +548,21 @@ C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 →
 
 ---
 
+### [C-28] `perfil-usuario`
+- **Estado**: `[x]` completo
+- **Scope**:
+  - `menuConfig.ts`: `requiredPermission` pasa a ser opcional — ítems sin permiso son visibles para todo usuario autenticado.
+  - `Sidebar.tsx`: filtro actualizado para manejar permiso ausente.
+  - `features/perfil/`: servicio (`perfilService.ts`), hook (`usePerfil.ts`) y página (`PerfilPage.tsx`).
+  - Ruta `/perfil` sin guard de permiso (solo auth).
+  - Entrada "Mi Perfil" en el menú sin `requiredPermission`.
+- **Dependencias**: `C-23`
+- **Governance**: BAJO
+- **Leer antes**:
+  - `knowledge-base/06_funcionalidades.md` F11.1
+
+---
+
 ### [C-27] `mis-equipos-docente`
 - **Estado**: `[x]` completo
 - **Scope**:
@@ -566,7 +581,7 @@ C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 →
 
 | Métrica | Valor |
 |---------|-------|
-| Total de changes | 27 |
+| Total de changes | 28 |
 | Fases | 6 (FASE 0 a FASE 5) |
 | Camino crítico | 10 changes (`C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 → C-12`) |
 | Gates de paralelismo | 11 (GATE 0 a GATE 10) |

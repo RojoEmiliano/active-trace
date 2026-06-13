@@ -9,10 +9,15 @@ export interface MenuItem {
   label: string;
   icon: string;
   path: string;
-  requiredPermission: string;
+  requiredPermission?: string;
 }
 
 export const MENU_ITEMS: MenuItem[] = [
+  {
+    label: "Mi Perfil",
+    icon: "👤",
+    path: "/perfil",
+  },
   {
     label: "Mis Equipos",
     icon: "📋",

@@ -39,6 +39,13 @@ const DashboardPage = lazy(() =>
   }))
 );
 
+// Perfil module
+const PerfilPage = lazy(() =>
+  import("@/features/perfil/pages/PerfilPage").then((m) => ({
+    default: m.PerfilPage,
+  }))
+);
+
 // Coordinacion module
 const MisEquiposPage = lazy(() =>
   import("@/features/coordinacion/equipos/pages/MisEquiposPage").then((m) => ({
@@ -227,6 +234,15 @@ const routes: RouteObject[] = [
         element: (
           <Suspense fallback={<PageFallback />}>
             <DashboardPage />
+          </Suspense>
+        ),
+      },
+      // Perfil propio (cualquier usuario autenticado)
+      {
+        path: "/perfil",
+        element: (
+          <Suspense fallback={<PageFallback />}>
+            <PerfilPage />
           </Suspense>
         ),
       },

@@ -11,8 +11,8 @@ import { MENU_ITEMS } from "@/app/menuConfig";
 export function Sidebar() {
   const { permissions } = useSession();
 
-  const visibleItems = MENU_ITEMS.filter((item) =>
-    permissions.includes(item.requiredPermission)
+  const visibleItems = MENU_ITEMS.filter(
+    (item) => !item.requiredPermission || permissions.includes(item.requiredPermission)
   );
 
   return (
