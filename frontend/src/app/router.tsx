@@ -141,6 +141,16 @@ const AuditoriaPage = lazy(() =>
     default: m.AuditoriaPage,
   }))
 );
+const ProgramasPage = lazy(() =>
+  import("@/features/admin/pages/ProgramasPage").then((m) => ({
+    default: m.ProgramasPage,
+  }))
+);
+const FechasAcademicasPage = lazy(() =>
+  import("@/features/admin/pages/FechasAcademicasPage").then((m) => ({
+    default: m.FechasAcademicasPage,
+  }))
+);
 
 // Comision module
 const ImportarCalificacionesPage = lazy(() =>
@@ -426,6 +436,26 @@ const routes: RouteObject[] = [
           <RequireAuth permission="auditoria:ver">
             <Suspense fallback={<PageFallback />}>
               <AuditoriaPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/admin/programas",
+        element: (
+          <RequireAuth permission="estructura:gestionar">
+            <Suspense fallback={<PageFallback />}>
+              <ProgramasPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/admin/fechas-academicas",
+        element: (
+          <RequireAuth permission="estructura:gestionar">
+            <Suspense fallback={<PageFallback />}>
+              <FechasAcademicasPage />
             </Suspense>
           </RequireAuth>
         ),

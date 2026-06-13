@@ -37,6 +37,18 @@ export const MENU_ITEMS: MenuItem[] = [
     requiredPermission: "liquidaciones:operar",
   },
   {
+    label: "Programas",
+    icon: "📄",
+    path: "/admin/programas",
+    requiredPermission: "estructura:gestionar",
+  },
+  {
+    label: "Fechas Académicas",
+    icon: "📅",
+    path: "/admin/fechas-academicas",
+    requiredPermission: "estructura:gestionar",
+  },
+  {
     label: "Administración",
     icon: "⚙️",
     path: "/admin/usuarios",

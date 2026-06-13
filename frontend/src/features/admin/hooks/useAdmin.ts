@@ -3,6 +3,21 @@ import { getCarreras, postCarrera, patchCarrera } from "../services/carreraServi
 import { getCohortes, postCohorte, patchCohorte } from "../services/cohorteService";
 import { getMaterias, postMateria, patchMateria } from "../services/materiaService";
 import {
+  getPrograma,
+  postPrograma,
+  deletePrograma,
+  type ProgramaCreatePayload,
+} from "../services/programasService";
+import {
+  getFechas,
+  postFecha,
+  patchFecha,
+  deleteFecha,
+  type FechaFiltros,
+  type FechaCreatePayload,
+  type FechaUpdatePayload,
+} from "../services/fechasAcademicasService";
+import {
   getUsuarios,
   getUsuarioById,
   postUsuario,
@@ -133,6 +148,65 @@ export function useUpdateUsuarioFacturador() {
     mutationFn: ({ id, facturador }: { id: string; facturador: boolean }) =>
       patchUsuarioFacturador(id, facturador),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "usuarios"] }),
+  });
+}
+
+// Programas
+export function usePrograma(materia_id?: string, carrera_id?: string, cohorte_id?: string) {
+  return useQuery({
+    queryKey: ["admin", "programas", materia_id, carrera_id, cohorte_id],
+    queryFn: () => getPrograma(materia_id!, carrera_id!, cohorte_id!),
+    enabled: !!materia_id && !!carrera_id && !!cohorte_id,
+    retry: false,
+  });
+}
+
+export function useCreatePrograma() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ProgramaCreatePayload) => postPrograma(payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "programas"] }),
+  });
+}
+
+export function useDeletePrograma() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deletePrograma(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "programas"] }),
+  });
+}
+
+// Fechas académicas
+export function useFechasAcademicas(params?: FechaFiltros) {
+  return useQuery({
+    queryKey: ["admin", "fechas-academicas", params],
+    queryFn: () => getFechas(params),
+  });
+}
+
+export function useCreateFecha() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: FechaCreatePayload) => postFecha(payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "fechas-academicas"] }),
+  });
+}
+
+export function useUpdateFecha() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: FechaUpdatePayload }) =>
+      patchFecha(id, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "fechas-academicas"] }),
+  });
+}
+
+export function useDeleteFecha() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteFecha(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "fechas-academicas"] }),
   });
 }
 

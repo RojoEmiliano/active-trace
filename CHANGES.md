@@ -548,6 +548,22 @@ C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 →
 
 ---
 
+### [C-29] `estructura-programas-y-fechas`
+- **Estado**: `[x]` completo
+- **Scope**:
+  - `ProgramasPage`: selección materia+carrera+cohorte → ver/cargar/eliminar programa activo. Upsert lógico en backend.
+  - `FechasAcademicasPage`: CRUD completo (Parcial, TP, Coloquio, Recuperatorio) con filtros y edición inline.
+  - Servicios: `programasService.ts`, `fechasAcademicasService.ts`.
+  - Hooks en `useAdmin.ts`: `usePrograma`, `useCreatePrograma`, `useDeletePrograma`, `useFechasAcademicas`, `useCreateFecha`, `useUpdateFecha`, `useDeleteFecha`.
+  - Rutas `/admin/programas` y `/admin/fechas-academicas` con guard `estructura:gestionar`.
+  - Entradas de menú "Programas" y "Fechas Académicas" visibles solo para ADMIN.
+- **Dependencias**: `C-24`, `C-17`
+- **Governance**: BAJO
+- **Leer antes**:
+  - `knowledge-base/06_funcionalidades.md` F5.3, F5.4
+
+---
+
 ### [C-28] `perfil-usuario`
 - **Estado**: `[x]` completo
 - **Scope**:
@@ -581,7 +597,7 @@ C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 →
 
 | Métrica | Valor |
 |---------|-------|
-| Total de changes | 28 |
+| Total de changes | 29 |
 | Fases | 6 (FASE 0 a FASE 5) |
 | Camino crítico | 10 changes (`C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 → C-12`) |
 | Gates de paralelismo | 11 (GATE 0 a GATE 10) |
