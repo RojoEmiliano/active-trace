@@ -40,6 +40,11 @@ const DashboardPage = lazy(() =>
 );
 
 // Coordinacion module
+const MisEquiposPage = lazy(() =>
+  import("@/features/coordinacion/equipos/pages/MisEquiposPage").then((m) => ({
+    default: m.MisEquiposPage,
+  }))
+);
 const EquiposPage = lazy(() =>
   import("@/features/coordinacion/equipos/pages/EquiposPage").then((m) => ({
     default: m.EquiposPage,
@@ -223,6 +228,17 @@ const routes: RouteObject[] = [
           <Suspense fallback={<PageFallback />}>
             <DashboardPage />
           </Suspense>
+        ),
+      },
+      // Mis Equipos (vista docente)
+      {
+        path: "/mis-equipos",
+        element: (
+          <RequireAuth permission="equipos:ver-propios">
+            <Suspense fallback={<PageFallback />}>
+              <MisEquiposPage />
+            </Suspense>
+          </RequireAuth>
         ),
       },
       // Coordinacion routes

@@ -14,6 +14,12 @@ export interface MenuItem {
 
 export const MENU_ITEMS: MenuItem[] = [
   {
+    label: "Mis Equipos",
+    icon: "📋",
+    path: "/mis-equipos",
+    requiredPermission: "equipos:ver-propios",
+  },
+  {
     label: "Coordinación",
     icon: "🎓",
     path: "/coordinacion/equipos",
