@@ -39,6 +39,13 @@ const DashboardPage = lazy(() =>
   }))
 );
 
+// Guardias module
+const GuardiasPage = lazy(() =>
+  import("@/features/guardias/pages/GuardiasPage").then((m) => ({
+    default: m.GuardiasPage,
+  }))
+);
+
 // Perfil module
 const PerfilPage = lazy(() =>
   import("@/features/perfil/pages/PerfilPage").then((m) => ({
@@ -245,6 +252,17 @@ const routes: RouteObject[] = [
           <Suspense fallback={<PageFallback />}>
             <DashboardPage />
           </Suspense>
+        ),
+      },
+      // Guardias
+      {
+        path: "/guardias",
+        element: (
+          <RequireAuth permission="guardias:registrar">
+            <Suspense fallback={<PageFallback />}>
+              <GuardiasPage />
+            </Suspense>
+          </RequireAuth>
         ),
       },
       // Perfil propio (cualquier usuario autenticado)

@@ -14,6 +14,12 @@ export interface MenuItem {
 
 export const MENU_ITEMS: MenuItem[] = [
   {
+    label: "Guardias",
+    icon: "🛡️",
+    path: "/guardias",
+    requiredPermission: "guardias:registrar",
+  },
+  {
     label: "Mi Perfil",
     icon: "👤",
     path: "/perfil",

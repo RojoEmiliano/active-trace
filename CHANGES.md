@@ -548,6 +548,19 @@ C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 →
 
 ---
 
+### [C-30] `guardias`
+- **Estado**: `[x]` completo
+- **Scope**:
+  - Migración 017: `guardias:ver` → COORDINADOR, ADMIN. `guardias:registrar` → COORDINADOR, ADMIN.
+  - `GuardiasPage`: doble vista — formulario de registro (si tiene `guardias:registrar`) + filtro por materia (si tiene `guardias:ver`). Materia resuelta client-side por nombre.
+  - Ruta `/guardias` con guard `guardias:registrar`. Menú "Guardias" con el mismo permiso.
+- **Dependencias**: `C-23`, `C-13`
+- **Governance**: BAJO
+- **Leer antes**:
+  - `knowledge-base/06_funcionalidades.md` F6.6
+
+---
+
 ### [C-29] `estructura-programas-y-fechas`
 - **Estado**: `[x]` completo
 - **Scope**:
@@ -597,7 +610,7 @@ C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 →
 
 | Métrica | Valor |
 |---------|-------|
-| Total de changes | 29 |
+| Total de changes | 30 |
 | Fases | 6 (FASE 0 a FASE 5) |
 | Camino crítico | 10 changes (`C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 → C-12`) |
 | Gates de paralelismo | 11 (GATE 0 a GATE 10) |
