@@ -351,7 +351,7 @@ const routes: RouteObject[] = [
       {
         path: "/admin/carreras",
         element: (
-          <RequireAuth permission="usuarios:gestionar">
+          <RequireAuth permission="estructura:gestionar">
             <Suspense fallback={<PageFallback />}>
               <CarrerasPage />
             </Suspense>
@@ -361,7 +361,7 @@ const routes: RouteObject[] = [
       {
         path: "/admin/cohortes",
         element: (
-          <RequireAuth permission="usuarios:gestionar">
+          <RequireAuth permission="estructura:gestionar">
             <Suspense fallback={<PageFallback />}>
               <CohortesPage />
             </Suspense>
@@ -371,7 +371,7 @@ const routes: RouteObject[] = [
       {
         path: "/admin/materias",
         element: (
-          <RequireAuth permission="usuarios:gestionar">
+          <RequireAuth permission="estructura:gestionar">
             <Suspense fallback={<PageFallback />}>
               <MateriasPage />
             </Suspense>
