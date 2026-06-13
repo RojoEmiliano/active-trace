@@ -25,6 +25,11 @@ export const MENU_ITEMS: MenuItem[] = [
     path: "/perfil",
   },
   {
+    label: "Inbox",
+    icon: "✉️",
+    path: "/inbox",
+  },
+  {
     label: "Mis Equipos",
     icon: "📋",
     path: "/mis-equipos",

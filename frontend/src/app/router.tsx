@@ -53,6 +53,13 @@ const PerfilPage = lazy(() =>
   }))
 );
 
+// Inbox module
+const InboxPage = lazy(() =>
+  import("@/features/inbox/pages/InboxPage").then((m) => ({
+    default: m.InboxPage,
+  }))
+);
+
 // Coordinacion module
 const MisEquiposPage = lazy(() =>
   import("@/features/coordinacion/equipos/pages/MisEquiposPage").then((m) => ({
@@ -271,6 +278,15 @@ const routes: RouteObject[] = [
         element: (
           <Suspense fallback={<PageFallback />}>
             <PerfilPage />
+          </Suspense>
+        ),
+      },
+      // Inbox / mensajería interna (cualquier usuario autenticado)
+      {
+        path: "/inbox",
+        element: (
+          <Suspense fallback={<PageFallback />}>
+            <InboxPage />
           </Suspense>
         ),
       },

@@ -592,6 +592,21 @@ C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 →
 
 ---
 
+### [C-31] `inbox-mensajeria`
+- **Estado**: `[x]` completo
+- **Scope**:
+  - `features/inbox/`: servicio (`inboxService.ts`), hooks (`useInbox.ts`) y página (`InboxPage.tsx`).
+  - Layout de dos paneles: lista de hilos (izquierda) + conversación con burbujas (derecha).
+  - Formulario "Nuevo hilo": selector de usuarios con checkbox si tiene `usuarios:gestionar`, campo UUID si no.
+  - Marcar mensajes como leídos automáticamente al abrir un hilo (PATCH idempotente).
+  - Ruta `/inbox` sin guard de permiso (solo auth). Entrada "Inbox" en menú sin `requiredPermission`.
+- **Dependencias**: `C-28`
+- **Governance**: BAJO
+- **Leer antes**:
+  - `knowledge-base/06_funcionalidades.md` F11.2
+
+---
+
 ### [C-27] `mis-equipos-docente`
 - **Estado**: `[x]` completo
 - **Scope**:
@@ -610,7 +625,7 @@ C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 →
 
 | Métrica | Valor |
 |---------|-------|
-| Total de changes | 30 |
+| Total de changes | 31 |
 | Fases | 6 (FASE 0 a FASE 5) |
 | Camino crítico | 10 changes (`C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 → C-12`) |
 | Gates de paralelismo | 11 (GATE 0 a GATE 10) |
