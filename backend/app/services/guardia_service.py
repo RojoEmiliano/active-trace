@@ -1,5 +1,5 @@
 """
-app/guardias/service.py — Servicio de guardias (C-13).
+app/services/guardia_service.py — Servicio de guardias (C-13).
 
 Task 5.2:
   - registrar_guardia: asocia a asignacion_id del usuario autenticado
@@ -18,8 +18,8 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import audit
-from app.guardias.repository import GuardiaRepository
-from app.guardias.schemas import GuardiaCreate, GuardiaListParams, GuardiaResponse
+from app.repositories.guardia_repo import GuardiaRepository
+from app.schemas.guardia import GuardiaCreate, GuardiaListParams, GuardiaResponse
 from app.models.guardia import Guardia
 
 

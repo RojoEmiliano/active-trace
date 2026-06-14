@@ -1,5 +1,5 @@
 """
-app/tareas/repository.py — Repositorios para tareas internas (C-16).
+app/repositories/tarea_repo.py — Repositorios para tareas internas (C-16).
 
 Repositorios:
   TareaRepository       — CRUD sobre Tarea, siempre tenant-scoped
@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.tareas.models import ComentarioTarea, EstadoTarea, Tarea
+from app.models.tarea import ComentarioTarea, EstadoTarea, Tarea
 
 
 class TareaRepository:

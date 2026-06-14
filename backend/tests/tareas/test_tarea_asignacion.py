@@ -76,7 +76,7 @@ async def test_delegacion_exitosa(db_session):
     tarea = await make_tarea(db_session, tenant.id, asignado_original.id, actor.id)
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant.id)
     tarea_actualizada = await service.delegar_tarea(
@@ -103,7 +103,7 @@ async def test_delegacion_usuario_otro_tenant(db_session):
     tarea = await make_tarea(db_session, tenant_a.id, asignado.id, actor.id)
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant_a.id)
 
@@ -128,12 +128,12 @@ async def test_delegacion_tarea_resuelta(db_session):
     tarea = await make_tarea(db_session, tenant.id, asignado.id, actor.id)
 
     # Llevar a estado Resuelta: Pendiente → En progreso → Resuelta
-    from app.tareas.models import EstadoTarea
+    from app.models.tarea import EstadoTarea
     tarea.estado = EstadoTarea.resuelta
     db_session.add(tarea)
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant.id)
 
@@ -159,7 +159,7 @@ async def test_delegacion_tarea_otro_tenant(db_session):
     tarea_b = await make_tarea(db_session, tenant_b.id, asignado_b.id, actor_b.id)
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     # service del tenant_a intenta delegar tarea del tenant_b
     service = TareaService(db_session, tenant_a.id)

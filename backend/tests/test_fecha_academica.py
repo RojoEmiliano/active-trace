@@ -189,7 +189,7 @@ def _make_app(test_engine) -> FastAPI:
 
 def _token(user_id: uuid.UUID, tenant_id: uuid.UUID) -> str:
     from app.core.security import create_access_token
-    return create_access_token(str(user_id), str(tenant_id), roles=[])
+    return create_access_token(user_id, tenant_id, roles=[])
 
 
 async def _grant_permission(session, tenant_id, user_id, permission_name):
@@ -229,7 +229,7 @@ async def test_repo_crear_fecha(db_session):
     await db_session.commit()
 
     from app.models.fecha_academica import FechaAcademica, TipoFechaAcademica
-    from app.repositories.fecha_academica_repository import FechaAcademicaRepository
+    from app.repositories.fecha_academica_repo import FechaAcademicaRepository
 
     repo = FechaAcademicaRepository(db_session, tenant.id)
     nueva = FechaAcademica(
@@ -261,7 +261,7 @@ async def test_repo_listar_con_filtros(db_session):
     await db_session.commit()
 
     from app.models.fecha_academica import TipoFechaAcademica
-    from app.repositories.fecha_academica_repository import FechaAcademicaRepository
+    from app.repositories.fecha_academica_repo import FechaAcademicaRepository
 
     repo = FechaAcademicaRepository(db_session, tenant.id)
     parciales = await repo.listar(materia_id=materia.id, cohorte_id=cohorte.id, tipo=TipoFechaAcademica.parcial)
@@ -277,7 +277,7 @@ async def test_repo_listar_vacio_sin_resultados(db_session):
     tenant = await _make_tenant(db_session)
     await db_session.commit()
 
-    from app.repositories.fecha_academica_repository import FechaAcademicaRepository
+    from app.repositories.fecha_academica_repo import FechaAcademicaRepository
 
     repo = FechaAcademicaRepository(db_session, tenant.id)
     resultado = await repo.listar()
@@ -295,7 +295,7 @@ async def test_repo_actualizar_fecha(db_session):
     fecha_obj = await _make_fecha(db_session, tenant.id, materia.id, cohorte.id)
     await db_session.commit()
 
-    from app.repositories.fecha_academica_repository import FechaAcademicaRepository
+    from app.repositories.fecha_academica_repo import FechaAcademicaRepository
 
     repo = FechaAcademicaRepository(db_session, tenant.id)
     nueva_fecha = date(2026, 9, 1)
@@ -317,7 +317,7 @@ async def test_repo_soft_delete_fecha(db_session):
     fecha_obj = await _make_fecha(db_session, tenant.id, materia.id, cohorte.id)
     await db_session.commit()
 
-    from app.repositories.fecha_academica_repository import FechaAcademicaRepository
+    from app.repositories.fecha_academica_repo import FechaAcademicaRepository
 
     repo = FechaAcademicaRepository(db_session, tenant.id)
     eliminado = await repo.soft_delete(fecha_obj.id)
@@ -339,7 +339,7 @@ async def test_repo_deteccion_duplicado(db_session):
     await db_session.commit()
 
     from app.models.fecha_academica import TipoFechaAcademica
-    from app.repositories.fecha_academica_repository import FechaAcademicaRepository
+    from app.repositories.fecha_academica_repo import FechaAcademicaRepository
 
     repo = FechaAcademicaRepository(db_session, tenant.id)
     dup = await repo.get_duplicado(materia.id, cohorte.id, TipoFechaAcademica.parcial, 1)
@@ -359,7 +359,7 @@ async def test_repo_no_duplicado_si_soft_deleted(db_session):
     await db_session.commit()
 
     from app.models.fecha_academica import TipoFechaAcademica
-    from app.repositories.fecha_academica_repository import FechaAcademicaRepository
+    from app.repositories.fecha_academica_repo import FechaAcademicaRepository
 
     repo = FechaAcademicaRepository(db_session, tenant.id)
     await repo.soft_delete(fecha_obj.id)

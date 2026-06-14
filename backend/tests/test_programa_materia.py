@@ -216,7 +216,7 @@ async def test_repo_crear_programa(db_session):
     await db_session.commit()
 
     from app.models.programa_materia import ProgramaMateria
-    from app.repositories.programa_materia_repository import ProgramaMateriaRepository
+    from app.repositories.programa_materia_repo import ProgramaMateriaRepository
 
     repo = ProgramaMateriaRepository(db_session, tenant.id)
     nuevo = ProgramaMateria(
@@ -247,7 +247,7 @@ async def test_repo_consultar_activo(db_session):
     prog = await _make_programa(db_session, tenant.id, materia.id, carrera.id, cohorte.id, usuario.id)
     await db_session.commit()
 
-    from app.repositories.programa_materia_repository import ProgramaMateriaRepository
+    from app.repositories.programa_materia_repo import ProgramaMateriaRepository
 
     repo = ProgramaMateriaRepository(db_session, tenant.id)
     encontrado = await repo.get_activo(materia.id, carrera.id, cohorte.id)
@@ -262,7 +262,7 @@ async def test_repo_consultar_activo_inexistente(db_session):
     tenant = await _make_tenant(db_session)
     await db_session.commit()
 
-    from app.repositories.programa_materia_repository import ProgramaMateriaRepository
+    from app.repositories.programa_materia_repo import ProgramaMateriaRepository
 
     repo = ProgramaMateriaRepository(db_session, tenant.id)
     resultado = await repo.get_activo(uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
@@ -281,7 +281,7 @@ async def test_repo_soft_delete_programa(db_session):
     prog = await _make_programa(db_session, tenant.id, materia.id, carrera.id, cohorte.id, usuario.id)
     await db_session.commit()
 
-    from app.repositories.programa_materia_repository import ProgramaMateriaRepository
+    from app.repositories.programa_materia_repo import ProgramaMateriaRepository
 
     repo = ProgramaMateriaRepository(db_session, tenant.id)
     eliminado = await repo.soft_delete(prog.id)
@@ -305,7 +305,7 @@ async def test_repo_upsert_reemplaza_anterior(db_session):
     await db_session.commit()
 
     from app.models.programa_materia import ProgramaMateria
-    from app.repositories.programa_materia_repository import ProgramaMateriaRepository
+    from app.repositories.programa_materia_repo import ProgramaMateriaRepository
 
     repo = ProgramaMateriaRepository(db_session, tenant.id)
     prog2 = ProgramaMateria(

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAsignaciones, useRoles, useCrearAsignacion } from "../hooks/useEquipos";
-import { useUsuariosAdmin, useCohortes, useMaterias } from "@/features/admin/hooks/useAdmin";
+import { useUsuariosAdmin, useCohortes, useMaterias } from "@/shared/hooks";
 import type { AsignacionRead } from "../types";
 
 interface NuevaAsignForm {

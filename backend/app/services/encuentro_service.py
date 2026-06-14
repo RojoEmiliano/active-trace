@@ -1,5 +1,5 @@
 """
-app/encuentros/service.py — Servicio de encuentros (C-13).
+app/services/encuentro_service.py — Servicio de encuentros (C-13).
 
 Task 5.1:
   - crear_slot_recurrente: crea SlotEncuentro + N instancias semanales
@@ -30,8 +30,8 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import audit
-from app.encuentros.repository import EncuentroRepository
-from app.encuentros.schemas import (
+from app.repositories.encuentro_repo import EncuentroRepository
+from app.schemas.encuentro import (
     InstanciaEncuentroResponse,
     InstanciaEncuentroUpdate,
     SlotEncuentroCreate,

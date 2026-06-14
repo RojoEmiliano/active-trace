@@ -84,7 +84,7 @@ async def make_tarea(
     descripcion: str | None = "Descripcion de prueba",
     materia_id: uuid.UUID | None = None,
 ):
-    from app.tareas.models import EstadoTarea, Tarea
+    from app.models.tarea import EstadoTarea, Tarea
     t = Tarea(
         tenant_id=tenant_id,
         titulo=titulo,

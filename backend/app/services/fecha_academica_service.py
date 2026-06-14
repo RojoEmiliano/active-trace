@@ -19,7 +19,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.fecha_academica import FechaAcademica, TipoFechaAcademica
-from app.repositories.fecha_academica_repository import FechaAcademicaRepository
+from app.repositories.fecha_academica_repo import FechaAcademicaRepository
 from app.schemas.fechas_academicas import FechaAcademicaCreate, FechaAcademicaUpdate
 
 

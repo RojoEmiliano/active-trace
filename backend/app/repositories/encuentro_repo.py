@@ -1,5 +1,5 @@
 """
-app/encuentros/repository.py — Repository de encuentros (C-13).
+app/repositories/encuentro_repo.py — Repository de encuentros (C-13).
 
 Task 4.1:
   - create_slot

@@ -1,5 +1,5 @@
 """
-app/repositories/inbox_repository.py — Repositorio para mensajería interna (C-20).
+app/repositories/inbox_repo.py — Repositorio para mensajería interna (C-20).
 
 Métodos:
   get_hilos_por_usuario    — lista hilos donde el usuario es participante (tenant-scoped)
@@ -12,13 +12,13 @@ Reglas de arquitectura:
   - tenant_id SIEMPRE desde el contexto del repositorio (nunca del body)
   - Todos los queries filtran por tenant_id y deleted_at IS NULL
   - Sin lógica de negocio — solo acceso a datos
+  - Sin HTTPException — errores de dominio se propagan como None; el service decide
 """
 from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import HTTPException
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -195,16 +195,16 @@ class InboxRepository:
         hilo_id: uuid.UUID,
         mensaje_id: uuid.UUID,
         user_id: uuid.UUID,
-    ) -> MensajeInterno:
+    ) -> MensajeInterno | None:
         """Marca un mensaje como leído (idempotente).
 
         Si ya está leído, no cambia leido_at.
-        Retorna el mensaje actualizado.
-        Levanta HTTPException(404) si el mensaje no existe en el hilo de este tenant.
+        Retorna el mensaje actualizado, o None si no existe en el hilo de este tenant.
+        El caller (service) es responsable de manejar el None.
         """
         mensaje = await self.get_mensaje_del_hilo(hilo_id, mensaje_id)
         if mensaje is None:
-            raise HTTPException(status_code=404, detail="Mensaje no encontrado en el hilo")
+            return None
         if mensaje.leido_at is None:
             mensaje.leido_at = datetime.now(UTC)
             self._session.add(mensaje)

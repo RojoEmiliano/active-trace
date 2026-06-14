@@ -18,7 +18,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.programa_materia import ProgramaMateria
-from app.repositories.programa_materia_repository import ProgramaMateriaRepository
+from app.repositories.programa_materia_repo import ProgramaMateriaRepository
 from app.repositories.carrera_repo import CarreraRepository
 from app.repositories.cohorte_repo import CohorteRepository
 from app.repositories.materia_repo import MateriaRepository

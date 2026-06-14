@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLiquidaciones, useKpis, useCalcularPeriodo, useCerrarPeriodo } from "../hooks/useLiquidaciones";
-import { useCohortes } from "@/features/admin/hooks/useAdmin";
+import { useCohortes } from "@/shared/hooks";
 
 function formatPesos(n: number) {
   return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" }).format(n);

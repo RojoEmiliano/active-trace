@@ -2,8 +2,7 @@
  * tests/mocks/handlers.ts — MSW request handlers for auth + comision endpoints.
  */
 import { http, HttpResponse } from "msw";
-
-const BASE_URL = "http://localhost:8000";
+import { BASE_URL } from "../config";
 
 export const handlers = [
   // POST /api/auth/login — success

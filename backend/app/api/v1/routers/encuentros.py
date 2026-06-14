@@ -1,5 +1,5 @@
 """
-app/encuentros/router.py — Endpoints de encuentros (C-13).
+app/api/v1/routers/encuentros.py — Endpoints de encuentros (C-13).
 
 Task 6.1:
   POST /api/v1/encuentros/slots             → crear slot (recurrente o único)
@@ -28,13 +28,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core.permissions import require_permission
-from app.encuentros.schemas import (
+from app.schemas.encuentro import (
     InstanciaEncuentroResponse,
     InstanciaEncuentroUpdate,
     SlotEncuentroCreate,
     SlotEncuentroResponse,
 )
-from app.encuentros.service import EncuentroService
+from app.services.encuentro_service import EncuentroService
 from app.models.encuentros import EstadoInstancia
 from app.models.usuario import Usuario
 from app.repositories.asignacion_repo import AsignacionRepository

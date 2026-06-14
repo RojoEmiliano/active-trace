@@ -1,5 +1,5 @@
 """
-app/guardias/repository.py — Repository de guardias (C-13).
+app/repositories/guardia_repo.py — Repository de guardias (C-13).
 
 Task 4.2:
   - create_guardia

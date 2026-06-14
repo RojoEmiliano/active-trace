@@ -1,5 +1,5 @@
 """
-app/repositories/fecha_academica_repository.py — Repositorio de FechaAcademica (C-17).
+app/repositories/fecha_academica_repo.py — Repositorio de FechaAcademica (C-17).
 
 Extiende BaseRepository con queries específicos del dominio:
   - listar: listado con filtros opcionales (materia, cohorte, tipo, periodo)

@@ -1,5 +1,5 @@
 """
-app/encuentros/schemas.py — Pydantic schemas para encuentros (C-13).
+app/schemas/encuentro.py — Pydantic schemas para encuentros (C-13).
 
 Tasks 2.1, 2.2, 2.3:
   - SlotEncuentroCreate: cant_semanas ∈ [0,52], fecha_unica requerida si cant_semanas=0

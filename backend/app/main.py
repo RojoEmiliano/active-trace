@@ -125,11 +125,11 @@ def _register_routers(application: FastAPI) -> None:
     from app.api.v1.routers.analisis import router as analisis_router
     from app.api.v1.routers.monitores import router as monitores_router
     from app.api.v1.routers.comunicaciones import router as comunicaciones_router
-    from app.encuentros.router import router as encuentros_router
-    from app.guardias.router import router as guardias_router
+    from app.api.v1.routers.encuentros import router as encuentros_router
+    from app.api.v1.routers.guardias import router as guardias_router
     from app.api.v1.routers.coloquios import router as coloquios_router
     from app.api.v1.routers.avisos import router as avisos_router
-    from app.tareas.router import router as tareas_router
+    from app.api.v1.routers.tareas import router as tareas_router
     from app.api.v1.routers.programas import router as programas_router
     from app.api.v1.routers.fechas_academicas import router as fechas_academicas_router
     from app.api.v1.routers.auditoria import router as auditoria_router
