@@ -1,5 +1,5 @@
 """
-app/guardias/router.py — Endpoints de guardias (C-13).
+app/api/v1/routers/guardias.py — Endpoints de guardias (C-13).
 
 Task 6.2:
   POST /api/v1/guardias                → registrar guardia (guardias:registrar / TUTOR)
@@ -23,8 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core.permissions import require_permission
-from app.guardias.schemas import GuardiaCreate, GuardiaListParams, GuardiaResponse
-from app.guardias.service import GuardiaService
+from app.schemas.guardia import GuardiaCreate, GuardiaListParams, GuardiaResponse
+from app.services.guardia_service import GuardiaService
 from app.models.usuario import Usuario
 from app.repositories.asignacion_repo import AsignacionRepository
 

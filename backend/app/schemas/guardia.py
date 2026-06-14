@@ -1,5 +1,5 @@
 """
-app/guardias/schemas.py — Pydantic schemas para guardias (C-13).
+app/schemas/guardia.py — Pydantic schemas para guardias (C-13).
 
 Task 3.1:
   - GuardiaCreate

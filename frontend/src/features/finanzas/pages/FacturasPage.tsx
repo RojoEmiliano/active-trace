@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { facturaFormSchema, type FacturaForm, type Factura } from "../types";
 import { useFacturas, useCreateFactura, useMarcarAbonada, useDeleteFactura } from "../hooks/useFacturas";
-import { useUsuariosAdmin } from "@/features/admin/hooks/useAdmin";
+import { useUsuariosAdmin } from "@/shared/hooks";
 
 export function FacturasPage() {
   const [usuarioId, setUsuarioId] = useState("");

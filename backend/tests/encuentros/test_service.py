@@ -147,8 +147,8 @@ async def test_crear_slot_recurrente_genera_N_instancias(db_session):
     """Safety net: RED → GREEN — slot recurrente crea N instancias."""
     tenant, usuario, asignacion = await _make_full_context(db_session)
 
-    from app.encuentros.schemas import SlotEncuentroCreate
-    from app.encuentros.service import EncuentroService
+    from app.schemas.encuentro import SlotEncuentroCreate
+    from app.services.encuentro_service import EncuentroService
     from app.models.encuentros import TipoEncuentro, ModalidadEncuentro, EstadoInstancia
 
     data = SlotEncuentroCreate(
@@ -178,8 +178,8 @@ async def test_instancias_fechas_correctas_semanales(db_session):
     """Triangulación — las fechas avanzan 1 semana por instancia."""
     tenant, usuario, asignacion = await _make_full_context(db_session)
 
-    from app.encuentros.schemas import SlotEncuentroCreate
-    from app.encuentros.service import EncuentroService
+    from app.schemas.encuentro import SlotEncuentroCreate
+    from app.services.encuentro_service import EncuentroService
     from app.models.encuentros import TipoEncuentro, ModalidadEncuentro
 
     data = SlotEncuentroCreate(
@@ -210,8 +210,8 @@ async def test_crear_slot_unico_genera_exactamente_una_instancia(db_session):
     """RED → GREEN — encuentro único crea exactamente 1 instancia."""
     tenant, usuario, asignacion = await _make_full_context(db_session)
 
-    from app.encuentros.schemas import SlotEncuentroCreate
-    from app.encuentros.service import EncuentroService
+    from app.schemas.encuentro import SlotEncuentroCreate
+    from app.services.encuentro_service import EncuentroService
     from app.models.encuentros import TipoEncuentro, ModalidadEncuentro, EstadoInstancia
 
     data = SlotEncuentroCreate(
@@ -237,8 +237,8 @@ async def test_crear_slot_unico_fecha_correcta(db_session):
     """Triangulación — la fecha de la instancia única coincide con fecha_unica."""
     tenant, usuario, asignacion = await _make_full_context(db_session)
 
-    from app.encuentros.schemas import SlotEncuentroCreate
-    from app.encuentros.service import EncuentroService
+    from app.schemas.encuentro import SlotEncuentroCreate
+    from app.services.encuentro_service import EncuentroService
     from app.models.encuentros import TipoEncuentro, ModalidadEncuentro
 
     data = SlotEncuentroCreate(
@@ -262,7 +262,7 @@ async def test_crear_slot_unico_fecha_correcta(db_session):
 
 def test_video_url_rechazado_sin_estado_realizado():
     """RED → GREEN — video_url con estado Programado genera ValidationError."""
-    from app.encuentros.schemas import InstanciaEncuentroUpdate
+    from app.schemas.encuentro import InstanciaEncuentroUpdate
     from app.models.encuentros import EstadoInstancia
 
     with pytest.raises(ValidationError) as exc_info:
@@ -276,7 +276,7 @@ def test_video_url_rechazado_sin_estado_realizado():
 
 def test_video_url_aceptado_con_estado_realizado():
     """Triangulación — video_url con estado Realizado es válido."""
-    from app.encuentros.schemas import InstanciaEncuentroUpdate
+    from app.schemas.encuentro import InstanciaEncuentroUpdate
     from app.models.encuentros import EstadoInstancia
 
     schema = InstanciaEncuentroUpdate(
@@ -288,7 +288,7 @@ def test_video_url_aceptado_con_estado_realizado():
 
 def test_video_url_rechazado_sin_estado_cancelado():
     """Triangulación — video_url con estado Cancelado también falla."""
-    from app.encuentros.schemas import InstanciaEncuentroUpdate
+    from app.schemas.encuentro import InstanciaEncuentroUpdate
     from app.models.encuentros import EstadoInstancia
 
     with pytest.raises(ValidationError):
@@ -304,7 +304,7 @@ def test_video_url_rechazado_sin_estado_cancelado():
 
 def test_cant_semanas_negativo_es_rechazado():
     """RED → GREEN — cant_semanas negativo genera ValidationError."""
-    from app.encuentros.schemas import SlotEncuentroCreate
+    from app.schemas.encuentro import SlotEncuentroCreate
     from app.models.encuentros import TipoEncuentro, ModalidadEncuentro
 
     with pytest.raises(ValidationError):
@@ -321,7 +321,7 @@ def test_cant_semanas_negativo_es_rechazado():
 
 def test_cant_semanas_53_es_rechazado():
     """Triangulación — cant_semanas=53 genera ValidationError."""
-    from app.encuentros.schemas import SlotEncuentroCreate
+    from app.schemas.encuentro import SlotEncuentroCreate
     from app.models.encuentros import TipoEncuentro, ModalidadEncuentro
 
     with pytest.raises(ValidationError):
@@ -338,7 +338,7 @@ def test_cant_semanas_53_es_rechazado():
 
 def test_cant_semanas_0_sin_fecha_unica_es_rechazado():
     """RED — cant_semanas=0 sin fecha_unica genera ValidationError."""
-    from app.encuentros.schemas import SlotEncuentroCreate
+    from app.schemas.encuentro import SlotEncuentroCreate
     from app.models.encuentros import TipoEncuentro, ModalidadEncuentro
 
     with pytest.raises(ValidationError):
@@ -354,7 +354,7 @@ def test_cant_semanas_0_sin_fecha_unica_es_rechazado():
 
 def test_cant_semanas_1_sin_fecha_inicio_es_rechazado():
     """Triangulación — cant_semanas>0 sin fecha_inicio genera ValidationError."""
-    from app.encuentros.schemas import SlotEncuentroCreate
+    from app.schemas.encuentro import SlotEncuentroCreate
     from app.models.encuentros import TipoEncuentro, ModalidadEncuentro
 
     with pytest.raises(ValidationError):
@@ -377,8 +377,8 @@ async def test_tenant_isolation_instancias(db_session):
     """Las instancias tienen el tenant_id correcto del servicio."""
     tenant, usuario, asignacion = await _make_full_context(db_session)
 
-    from app.encuentros.schemas import SlotEncuentroCreate
-    from app.encuentros.service import EncuentroService
+    from app.schemas.encuentro import SlotEncuentroCreate
+    from app.services.encuentro_service import EncuentroService
     from app.models.encuentros import TipoEncuentro, ModalidadEncuentro
 
     data = SlotEncuentroCreate(
@@ -408,8 +408,8 @@ async def test_editar_instancia_cambia_estado(db_session):
     """RED → GREEN — editar estado de instancia."""
     tenant, usuario, asignacion = await _make_full_context(db_session)
 
-    from app.encuentros.schemas import SlotEncuentroCreate, InstanciaEncuentroUpdate
-    from app.encuentros.service import EncuentroService
+    from app.schemas.encuentro import SlotEncuentroCreate, InstanciaEncuentroUpdate
+    from app.services.encuentro_service import EncuentroService
     from app.models.encuentros import TipoEncuentro, ModalidadEncuentro, EstadoInstancia
 
     # Crear slot con 1 instancia
@@ -449,8 +449,8 @@ async def test_editar_instancia_otro_tenant_retorna_404(db_session):
     asignacion2 = await _make_asignacion(db_session, t2.id, usuario2.id, rol2.id)
     await db_session.commit()
 
-    from app.encuentros.schemas import SlotEncuentroCreate, InstanciaEncuentroUpdate
-    from app.encuentros.service import EncuentroService
+    from app.schemas.encuentro import SlotEncuentroCreate, InstanciaEncuentroUpdate
+    from app.services.encuentro_service import EncuentroService
     from app.models.encuentros import TipoEncuentro, ModalidadEncuentro, EstadoInstancia
 
     # Crear instancia en tenant1

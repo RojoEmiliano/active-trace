@@ -1,18 +1,10 @@
 import { type ReactNode } from "react";
 import { render, type RenderOptions } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { SessionContext } from "@/features/auth/hooks/useSession";
 import type { SessionContextType, UserProfile } from "@/features/auth/types";
-
-function createTestQueryClient() {
-  return new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  });
-}
+import { createTestQueryClient } from "@/tests/utils";
 
 const FINANZAS_USER: UserProfile = {
   id: "00000000-0000-0000-0000-000000000010",

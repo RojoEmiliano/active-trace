@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCarreras, postCarrera, patchCarrera } from "../services/carreraService";
-import { getCohortes, postCohorte, patchCohorte } from "../services/cohorteService";
-import { getMaterias, postMateria, patchMateria } from "../services/materiaService";
+import { postCohorte, patchCohorte } from "../services/cohorteService";
+import { postMateria, patchMateria } from "../services/materiaService";
+// Re-exports for backward compatibility — primary definitions moved to @/shared/hooks
+export { useMaterias, useCohortes, useUsuariosAdmin } from "@/shared/hooks";
 import {
   getPrograma,
   postPrograma,
@@ -18,13 +20,11 @@ import {
   type FechaUpdatePayload,
 } from "../services/fechasAcademicasService";
 import {
-  getUsuarios,
   getUsuarioById,
   postUsuario,
   patchUsuario,
   patchUsuarioEstado,
   patchUsuarioFacturador,
-  type UsuarioFiltros,
   type UsuarioCreatePayload,
   type UsuarioUpdatePayload,
 } from "../services/usuarioAdminService";
@@ -53,14 +53,6 @@ export function useUpdateCarrera() {
   });
 }
 
-// Cohortes
-export function useCohortes(carreraId?: string) {
-  return useQuery({
-    queryKey: ["admin", "cohortes", carreraId],
-    queryFn: () => getCohortes(carreraId),
-  });
-}
-
 export function useCreateCohorte() {
   const qc = useQueryClient();
   return useMutation({
@@ -76,11 +68,6 @@ export function useUpdateCohorte() {
       patchCohorte(id, payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "cohortes"] }),
   });
-}
-
-// Materias
-export function useMaterias() {
-  return useQuery({ queryKey: ["admin", "materias"], queryFn: getMaterias });
 }
 
 export function useCreateMateria() {
@@ -123,14 +110,6 @@ export function useUpdateUsuario() {
     mutationFn: ({ id, payload }: { id: string; payload: UsuarioUpdatePayload }) =>
       patchUsuario(id, payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "usuarios"] }),
-  });
-}
-
-export function useUsuariosAdmin(params?: UsuarioFiltros, enabled = true) {
-  return useQuery({
-    queryKey: ["admin", "usuarios", params],
-    queryFn: () => getUsuarios(params),
-    enabled,
   });
 }
 

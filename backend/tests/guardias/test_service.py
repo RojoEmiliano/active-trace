@@ -150,8 +150,8 @@ async def test_registrar_guardia_asocia_asignacion_id_correcto(db_session):
     """RED → GREEN — guardia creada con el asignacion_id del TUTOR."""
     tenant, usuario, materia, asignacion = await _make_full_context(db_session)
 
-    from app.guardias.schemas import GuardiaCreate
-    from app.guardias.service import GuardiaService
+    from app.schemas.guardia import GuardiaCreate
+    from app.services.guardia_service import GuardiaService
 
     data = GuardiaCreate(
         materia_id=materia.id,
@@ -176,8 +176,8 @@ async def test_registrar_guardia_otro_asignacion_id_no_cruza(db_session):
     asignacion2 = await _make_asignacion(db_session, tenant.id, usuario2.id)
     await db_session.commit()
 
-    from app.guardias.schemas import GuardiaCreate
-    from app.guardias.service import GuardiaService
+    from app.schemas.guardia import GuardiaCreate
+    from app.services.guardia_service import GuardiaService
 
     data = GuardiaCreate(
         materia_id=materia.id,
@@ -205,8 +205,8 @@ async def test_listado_scope_tutor_ve_solo_sus_guardias(db_session):
     asignacion2 = await _make_asignacion(db_session, tenant.id, usuario2.id)
     await db_session.commit()
 
-    from app.guardias.schemas import GuardiaCreate, GuardiaListParams
-    from app.guardias.service import GuardiaService
+    from app.schemas.guardia import GuardiaCreate, GuardiaListParams
+    from app.services.guardia_service import GuardiaService
 
     service = GuardiaService(db_session, tenant.id)
 
@@ -237,8 +237,8 @@ async def test_listado_coordinador_ve_todo_el_tenant(db_session):
     asignacion2 = await _make_asignacion(db_session, tenant.id, usuario2.id)
     await db_session.commit()
 
-    from app.guardias.schemas import GuardiaCreate, GuardiaListParams
-    from app.guardias.service import GuardiaService
+    from app.schemas.guardia import GuardiaCreate, GuardiaListParams
+    from app.services.guardia_service import GuardiaService
 
     service = GuardiaService(db_session, tenant.id)
 
@@ -267,8 +267,8 @@ async def test_exportar_csv_contiene_encabezados(db_session):
     """RED → GREEN — el CSV tiene fila de encabezados."""
     tenant, usuario, materia, asignacion = await _make_full_context(db_session)
 
-    from app.guardias.schemas import GuardiaCreate, GuardiaListParams
-    from app.guardias.service import GuardiaService
+    from app.schemas.guardia import GuardiaCreate, GuardiaListParams
+    from app.services.guardia_service import GuardiaService
 
     service = GuardiaService(db_session, tenant.id)
     csv_content = await service.exportar_csv(GuardiaListParams())
@@ -283,8 +283,8 @@ async def test_exportar_csv_contiene_datos(db_session):
     """Triangulación — el CSV tiene datos de las guardias."""
     tenant, usuario, materia, asignacion = await _make_full_context(db_session)
 
-    from app.guardias.schemas import GuardiaCreate, GuardiaListParams
-    from app.guardias.service import GuardiaService
+    from app.schemas.guardia import GuardiaCreate, GuardiaListParams
+    from app.services.guardia_service import GuardiaService
 
     service = GuardiaService(db_session, tenant.id)
     await service.registrar_guardia(
@@ -311,8 +311,8 @@ async def test_exportar_csv_sin_guardias_solo_encabezados(db_session):
     """Triangulación — sin guardias el CSV tiene solo encabezados."""
     tenant, usuario, materia, asignacion = await _make_full_context(db_session)
 
-    from app.guardias.schemas import GuardiaListParams
-    from app.guardias.service import GuardiaService
+    from app.schemas.guardia import GuardiaListParams
+    from app.services.guardia_service import GuardiaService
 
     service = GuardiaService(db_session, tenant.id)
     csv_content = await service.exportar_csv(GuardiaListParams())

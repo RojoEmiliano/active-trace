@@ -78,9 +78,9 @@ async def test_crear_tarea_exitosa(db_session):
     materia = await make_materia(db_session, tenant.id)
     await db_session.commit()
 
-    from app.tareas.schemas import TareaCreate
-    from app.tareas.service import TareaService
-    from app.tareas.models import EstadoTarea
+    from app.schemas.tarea import TareaCreate
+    from app.services.tarea_service import TareaService
+    from app.models.tarea import EstadoTarea
 
     service = TareaService(db_session, tenant.id)
     body = TareaCreate(
@@ -111,9 +111,9 @@ async def test_crear_tarea_sin_materia(db_session):
     asignado = await make_usuario(db_session, tenant.id)
     await db_session.commit()
 
-    from app.tareas.schemas import TareaCreate
-    from app.tareas.service import TareaService
-    from app.tareas.models import EstadoTarea
+    from app.schemas.tarea import TareaCreate
+    from app.services.tarea_service import TareaService
+    from app.models.tarea import EstadoTarea
 
     service = TareaService(db_session, tenant.id)
     body = TareaCreate(
@@ -138,8 +138,8 @@ async def test_crear_tarea_asignado_otro_tenant(db_session):
     usuario_otro_tenant = await make_usuario(db_session, tenant_b.id)
     await db_session.commit()
 
-    from app.tareas.schemas import TareaCreate
-    from app.tareas.service import TareaService
+    from app.schemas.tarea import TareaCreate
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant_a.id)
     body = TareaCreate(
@@ -161,8 +161,8 @@ async def test_crear_tarea_asignado_inexistente(db_session):
     actor = await make_usuario(db_session, tenant.id)
     await db_session.commit()
 
-    from app.tareas.schemas import TareaCreate
-    from app.tareas.service import TareaService
+    from app.schemas.tarea import TareaCreate
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant.id)
     body = TareaCreate(

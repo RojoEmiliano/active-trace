@@ -19,7 +19,7 @@ import uuid
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.repositories.inbox_repository import InboxRepository
+from app.repositories.inbox_repo import InboxRepository
 from app.schemas.inbox import (
     HiloCreateRequest,
     HiloResponse,
@@ -154,6 +154,8 @@ class InboxService:
             raise HTTPException(status_code=403, detail="No sos participante de este hilo")
 
         mensaje = await self._repo.marcar_leido(hilo_id, mensaje_id, user_id)
+        if mensaje is None:
+            raise HTTPException(status_code=404, detail="Mensaje no encontrado en el hilo")
         return MensajeResponse(
             id=mensaje.id,
             hilo_id=mensaje.hilo_id,

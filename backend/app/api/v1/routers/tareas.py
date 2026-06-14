@@ -1,5 +1,5 @@
 """
-app/tareas/router.py — Endpoints de tareas internas (C-16).
+app/api/v1/routers/tareas.py — Endpoints de tareas internas (C-16).
 
 Endpoints:
   POST   /api/tareas            → crear tarea (tareas:gestionar)
@@ -29,8 +29,8 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core.permissions import require_permission
 from app.models.usuario import Usuario
-from app.tareas.models import EstadoTarea
-from app.tareas.schemas import (
+from app.models.tarea import EstadoTarea
+from app.schemas.tarea import (
     ComentarioCreate,
     ComentarioListResponse,
     ComentarioResponse,
@@ -40,7 +40,7 @@ from app.tareas.schemas import (
     TareaListResponse,
     TareaResponse,
 )
-from app.tareas.service import InvalidTransitionError, TareaService
+from app.services.tarea_service import InvalidTransitionError, TareaService
 
 router = APIRouter(prefix="/api/tareas", tags=["tareas"])
 
@@ -105,11 +105,10 @@ async def listar_tareas(
     session: AsyncSession = Depends(get_db),
 ) -> TareaListResponse:
     # Verificar que el usuario tiene rol COORDINADOR o ADMIN
-    from sqlalchemy import select
+    from sqlalchemy import select, or_
     from app.models.rol import Rol
     from app.models.asignacion import Asignacion
     from datetime import date
-    from sqlalchemy import or_
 
     hoy = date.today()
     stmt_roles = (

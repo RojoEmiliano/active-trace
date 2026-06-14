@@ -1,5 +1,5 @@
 """
-app/tareas/service.py — Servicio de negocio para tareas internas (C-16).
+app/services/tarea_service.py — Servicio de negocio para tareas internas (C-16).
 
 Implementa:
   - crear_tarea: estado inicial Pendiente + auditoría TAREA_CREAR
@@ -26,9 +26,9 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import audit
-from app.tareas.models import EstadoTarea, Tarea, ComentarioTarea
-from app.tareas.repository import ComentarioTareaRepository, TareaRepository
-from app.tareas.schemas import (
+from app.models.tarea import EstadoTarea, Tarea, ComentarioTarea
+from app.repositories.tarea_repo import ComentarioTareaRepository, TareaRepository
+from app.schemas.tarea import (
     ComentarioListResponse,
     ComentarioResponse,
     TareaCreate,

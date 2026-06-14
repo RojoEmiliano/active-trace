@@ -106,7 +106,7 @@ from app.models.aviso import (  # noqa: F401
 )
 from app.models.programa_materia import ProgramaMateria  # noqa: F401
 from app.models.fecha_academica import FechaAcademica, TipoFechaAcademica  # noqa: F401
-from app.tareas.models import Tarea, ComentarioTarea, EstadoTarea  # noqa: F401
+from app.models.tarea import Tarea, ComentarioTarea, EstadoTarea  # noqa: F401
 from app.models.mensajeria import HiloMensaje, MensajeInterno, ParticipanteHilo  # noqa: F401
 from app.models.liquidacion import (  # noqa: F401
     SalarioBase,

@@ -3,21 +3,13 @@
  */
 import { type ReactNode } from "react";
 import { render, type RenderOptions } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, type MemoryRouterProps } from "react-router-dom";
 import { SessionProvider } from "@/features/auth/components/SessionProvider";
+import { createTestQueryClient } from "./utils";
 
 interface Options extends Omit<RenderOptions, "wrapper"> {
   routerProps?: MemoryRouterProps;
-}
-
-function createTestQueryClient() {
-  return new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  });
 }
 
 export function renderWithProviders(ui: ReactNode, options: Options = {}) {

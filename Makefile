@@ -3,7 +3,7 @@
 #
 # Prerequisites:
 #   - Docker + docker-compose installed
-#   - backend/.env created from backend/env.example
+#   - backend/.env created from backend/.env.example
 #   - Python 3.13 + pip (for backend tests)
 #   - Node.js 20+ + npm (for frontend tests)
 
@@ -26,7 +26,7 @@ help:
 	@echo "  make test-coverage   pytest + cobertura HTML"
 	@echo ""
 	@echo "Setup inicial:"
-	@echo "  1. cp backend/env.example backend/.env"
+	@echo "  1. cp backend/.env.example backend/.env"
 	@echo "  2. Editar backend/.env con claves reales"
 	@echo "  3. make db"
 	@echo "  4. make migrate"

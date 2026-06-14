@@ -1,5 +1,5 @@
 """
-app/repositories/programa_materia_repository.py — Repositorio de ProgramaMateria (C-17).
+app/repositories/programa_materia_repo.py — Repositorio de ProgramaMateria (C-17).
 
 Extiende BaseRepository con queries específicos del dominio:
   - get_activo: recupera el único programa activo para (materia, carrera, cohorte)

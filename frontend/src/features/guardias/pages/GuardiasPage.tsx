@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSession } from "@/features/auth/hooks/useSession";
-import { useMaterias } from "@/features/admin/hooks/useAdmin";
+import { useMaterias } from "@/shared/hooks";
 import { useGuardiasQuery, useCreateGuardia } from "../hooks/useGuardias";
 
 interface CreateForm {

@@ -75,7 +75,7 @@ async def test_agregar_comentario_exitoso(db_session):
     tarea = await make_tarea(db_session, tenant.id, asignado.id, actor.id)
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant.id)
     comentario = await service.agregar_comentario(
@@ -103,7 +103,7 @@ async def test_listado_comentarios_orden_cronologico(db_session):
     tarea = await make_tarea(db_session, tenant.id, asignado.id, actor.id)
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant.id)
     c1 = await service.agregar_comentario(tarea_id=tarea.id, texto="Primer comentario", autor_id=actor.id)
@@ -131,7 +131,7 @@ async def test_comentario_tarea_inexistente(db_session):
     actor = await make_usuario(db_session, tenant.id)
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant.id)
 
@@ -157,7 +157,7 @@ async def test_comentario_tarea_otro_tenant(db_session):
     tarea_b = await make_tarea(db_session, tenant_b.id, asignado_b.id, actor_b.id)
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant_a.id)
 
@@ -174,7 +174,7 @@ async def test_comentario_tarea_otro_tenant(db_session):
 # Verificación de inmutabilidad — ComentarioTareaRepository no expone update/delete
 def test_comentario_tarea_repository_no_tiene_update():
     """ComentarioTareaRepository es append-only: no tiene método update."""
-    from app.tareas.repository import ComentarioTareaRepository
+    from app.repositories.tarea_repo import ComentarioTareaRepository
     assert not hasattr(ComentarioTareaRepository, "update")
     assert not hasattr(ComentarioTareaRepository, "delete")
     assert not hasattr(ComentarioTareaRepository, "soft_delete")

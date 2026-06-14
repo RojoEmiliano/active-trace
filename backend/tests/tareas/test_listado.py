@@ -80,7 +80,7 @@ async def test_mis_tareas_sin_filtros(db_session):
     await make_tarea(db_session, tenant.id, otro_usuario.id, actor.id, titulo="Tarea de otro")
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant.id)
     resultado = await service.mis_tareas(usuario_id=actor.id)
@@ -99,14 +99,14 @@ async def test_mis_tareas_filtro_estado(db_session):
     tenant = await make_tenant(db_session)
     actor = await make_usuario(db_session, tenant.id)
 
-    from app.tareas.models import EstadoTarea
+    from app.models.tarea import EstadoTarea
     t1 = await make_tarea(db_session, tenant.id, actor.id, actor.id, titulo="Pendiente")
     t2 = await make_tarea(db_session, tenant.id, actor.id, actor.id, titulo="En progreso")
     t2.estado = EstadoTarea.en_progreso
     db_session.add(t2)
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant.id)
     resultado = await service.mis_tareas(
@@ -131,7 +131,7 @@ async def test_mis_tareas_filtro_materia(db_session):
     t2 = await make_tarea(db_session, tenant.id, actor.id, actor.id, titulo="TareaB", materia_id=materia_b.id)
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant.id)
     resultado = await service.mis_tareas(
@@ -152,7 +152,7 @@ async def test_listar_todas_filtros_combinados(db_session):
     asignado = await make_usuario(db_session, tenant.id)
     materia = await make_materia(db_session, tenant.id)
 
-    from app.tareas.models import EstadoTarea
+    from app.models.tarea import EstadoTarea
     t1 = await make_tarea(db_session, tenant.id, asignado.id, actor.id, titulo="Pendiente+Materia", materia_id=materia.id)
     t2 = await make_tarea(db_session, tenant.id, asignado.id, actor.id, titulo="EnProgreso+Materia", materia_id=materia.id)
     t2.estado = EstadoTarea.en_progreso
@@ -160,7 +160,7 @@ async def test_listar_todas_filtros_combinados(db_session):
     t3 = await make_tarea(db_session, tenant.id, asignado.id, actor.id, titulo="Pendiente+SinMateria")
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant.id)
     resultado = await service.listar_todas(
@@ -186,7 +186,7 @@ async def test_listar_todas_busqueda_descripcion(db_session):
                      titulo="Tarea2", descripcion="Corregir examen de algebra")
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service = TareaService(db_session, tenant.id)
     resultado = await service.listar_todas(q="python")  # lowercase — debe encontrar "Python"
@@ -210,7 +210,7 @@ async def test_aislamiento_tenant_mis_tareas(db_session):
     await make_tarea(db_session, tenant_b.id, actor_b.id, actor_b.id, titulo="Tarea del tenant B")
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service_a = TareaService(db_session, tenant_a.id)
     resultado_a = await service_a.mis_tareas(usuario_id=actor_a.id)
@@ -234,7 +234,7 @@ async def test_aislamiento_tenant_listar_todas(db_session):
     await make_tarea(db_session, tenant_b.id, actor_b.id, actor_b.id, titulo="B-Tarea1")
     await db_session.commit()
 
-    from app.tareas.service import TareaService
+    from app.services.tarea_service import TareaService
 
     service_a = TareaService(db_session, tenant_a.id)
     resultado = await service_a.listar_todas()

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useHistorial } from "../hooks/useLiquidaciones";
-import { useCohortes } from "@/features/admin/hooks/useAdmin";
+import { useCohortes } from "@/shared/hooks";
 
 export function HistorialPage() {
   const [cohorteId, setCohorteId] = useState("");

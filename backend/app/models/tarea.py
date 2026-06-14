@@ -1,5 +1,5 @@
 """
-app/tareas/models.py — Modelos SQLAlchemy para tareas internas (C-16).
+app/models/tarea.py — Modelos SQLAlchemy para tareas internas (C-16).
 
 Entidades:
   - EstadoTarea (enum): Pendiente | En progreso | Resuelta | Cancelada

@@ -1,5 +1,5 @@
 """
-app/tareas/schemas.py — Pydantic schemas para el módulo de tareas internas (C-16).
+app/schemas/tarea.py — Pydantic schemas para el módulo de tareas internas (C-16).
 
 Schemas:
   TareaCreate          — request para crear una tarea
@@ -22,7 +22,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.tareas.models import EstadoTarea
+from app.models.tarea import EstadoTarea
 
 
 # ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/features/auth/hooks/useSession";
-import { useUsuariosAdmin } from "@/features/admin/hooks/useAdmin";
+import { useUsuariosAdmin } from "@/shared/hooks";
 import {
   useHilosQuery,
   useCreateHilo,
