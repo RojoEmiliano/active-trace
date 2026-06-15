@@ -2,6 +2,10 @@
 tests/test_usuario_model.py — TDD tests for Usuario, RefreshToken, PasswordResetToken models (C-03).
 
 Tests use a real PostgreSQL database (no mocks). Requires DATABASE_URL_TEST to be set.
+
+C-32: fix-email-uniqueness-per-tenant
+  - test_mismo_email_en_tenants_distintos_debe_ser_permitido: RED before constraint fix, GREEN after.
+  - test_mismo_email_en_mismo_tenant_debe_fallar: Triangulation — intra-tenant uniqueness still enforced.
 """
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -9,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import pytest_asyncio
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.integration
@@ -257,3 +262,90 @@ async def test_password_reset_token_stores_hash_not_plain(migrated_session, tena
     assert stored == token_hash
     assert plain_token not in stored
     assert prt.used_at is None
+
+
+# ---------------------------------------------------------------------------
+# C-32: fix-email-uniqueness-per-tenant
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_mismo_email_en_tenants_distintos_debe_ser_permitido(
+    migrated_session,
+    tenant,
+    tenant_b,
+):
+    """RED (before fix): mismo email en tenants distintos falla con IntegrityError.
+    GREEN (after fix): constraint compuesto (tenant_id, email_lookup_hash) permite
+    el mismo email en tenants diferentes — multi-tenancy correcto.
+
+    C-32: fix-email-uniqueness-per-tenant
+    """
+    from app.core.security import hash_password, compute_email_lookup_hash
+    from app.models.usuario import Usuario
+
+    email = "docente@utnsf.edu.ar"
+    hash_email = compute_email_lookup_hash(email)
+
+    usuario_a = Usuario(
+        tenant_id=tenant.id,
+        email_lookup_hash=hash_email,
+        email=email,
+        password_hash=hash_password("pass"),
+    )
+    migrated_session.add(usuario_a)
+    await migrated_session.flush()
+
+    usuario_b = Usuario(
+        tenant_id=tenant_b.id,
+        email_lookup_hash=hash_email,
+        email=email,
+        password_hash=hash_password("pass"),
+    )
+    migrated_session.add(usuario_b)
+    # After C-32 fix: must NOT raise IntegrityError (same email, different tenant)
+    await migrated_session.flush()
+
+    assert usuario_a.id is not None
+    assert usuario_b.id is not None
+    assert usuario_a.id != usuario_b.id
+    assert usuario_a.tenant_id != usuario_b.tenant_id
+
+
+@pytest.mark.asyncio
+async def test_mismo_email_en_mismo_tenant_debe_fallar(
+    migrated_session,
+    tenant,
+):
+    """TRIANGULATE: mismo email en el mismo tenant DEBE violar el constraint.
+
+    El constraint compuesto (tenant_id, email_lookup_hash) sigue aplicando
+    unicidad dentro del mismo tenant — el comportamiento intra-tenant no cambia.
+
+    C-32: fix-email-uniqueness-per-tenant
+    """
+    from app.core.security import hash_password, compute_email_lookup_hash
+    from app.models.usuario import Usuario
+
+    email = "docente@utnsf.edu.ar"
+    hash_email = compute_email_lookup_hash(email)
+
+    usuario_1 = Usuario(
+        tenant_id=tenant.id,
+        email_lookup_hash=hash_email,
+        email=email,
+        password_hash=hash_password("pass1"),
+    )
+    migrated_session.add(usuario_1)
+    await migrated_session.flush()
+
+    usuario_2 = Usuario(
+        tenant_id=tenant.id,
+        email_lookup_hash=hash_email,
+        email=email,
+        password_hash=hash_password("pass2"),
+    )
+    migrated_session.add(usuario_2)
+    # Same email in same tenant MUST raise IntegrityError
+    with pytest.raises(IntegrityError):
+        await migrated_session.flush()
