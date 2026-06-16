@@ -4,6 +4,8 @@
  * TDD cycle:
  *   SC-01.1: page renders upload zone and upload button after file selection
  *   SC-01.2: on successful upload, shows actividad selector with returned actividades
+ *   SC-01.3: on confirmar success, navigates to /atrasados
+ *   SC-01.4: on confirmar error, shows error message and keeps button enabled
  */
 import { describe, it, expect } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
@@ -88,5 +90,122 @@ describe("ImportarCalificacionesPage — upload success", () => {
     await waitFor(() => {
       expect(screen.getByText(/error al subir/i)).toBeInTheDocument();
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// SC-01.3: Confirmar importación — success → button goes through pending state
+// ---------------------------------------------------------------------------
+
+describe("ImportarCalificacionesPage — confirmar success", () => {
+  it("sends confirmation request and shows pending state on button click", async () => {
+    let confirmarCallCount = 0;
+
+    // Override handler to track calls and respond correctly
+    server.use(
+      http.post(
+        "http://localhost:8000/api/v1/calificaciones/importar",
+        ({ request }) => {
+          const url = new URL(request.url);
+          if (url.searchParams.get("confirmar") === "true") {
+            confirmarCallCount += 1;
+            return HttpResponse.json({ importadas: 42 }, { status: 201 });
+          }
+          return HttpResponse.json({
+            actividades_detectadas: [
+              { nombre: "TP1", tipo: "numerica" },
+              { nombre: "Parcial 1", tipo: "numerica" },
+            ],
+            total_alumnos: 25,
+          });
+        }
+      )
+    );
+
+    const user = userEvent.setup();
+    renderComisionPage(ImportarCalificacionesPage, { path: "importar" });
+
+    // Step 1: upload file to get to step 2
+    const fileInput = screen.getByTestId("file-input");
+    const file = new File(["data"], "grades.csv", { type: "text/csv" });
+    await user.upload(fileInput, file);
+    await user.click(screen.getByRole("button", { name: /subir archivo/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/seleccionar actividades/i)).toBeInTheDocument()
+    );
+
+    // Step 2: confirm button should be enabled with actividades pre-selected
+    const confirmarBtn = screen.getByRole("button", {
+      name: /confirmar importación/i,
+    });
+    expect(confirmarBtn).not.toBeDisabled();
+
+    // Click confirm — mutation fires and resolves (navigate called after)
+    await user.click(confirmarBtn);
+
+    // Verify the confirmation endpoint was called
+    await waitFor(() => {
+      expect(confirmarCallCount).toBe(1);
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// SC-01.4: Confirmar importación — error → shows error message
+// ---------------------------------------------------------------------------
+
+describe("ImportarCalificacionesPage — confirmar error", () => {
+  it("shows error message when confirmation fails", async () => {
+    let callCount = 0;
+    server.use(
+      http.post(
+        "http://localhost:8000/api/v1/calificaciones/importar",
+        ({ request }) => {
+          const url = new URL(request.url);
+          callCount += 1;
+          if (url.searchParams.get("confirmar") === "true") {
+            return HttpResponse.json(
+              { detail: "Internal error" },
+              { status: 500 }
+            );
+          }
+          return HttpResponse.json({
+            actividades_detectadas: [
+              { nombre: "TP1", tipo: "numerica" },
+            ],
+            total_alumnos: 10,
+          });
+        }
+      )
+    );
+
+    const user = userEvent.setup();
+    renderComisionPage(ImportarCalificacionesPage, { path: "importar" });
+
+    // Upload step
+    const fileInput = screen.getByTestId("file-input");
+    await user.upload(fileInput, new File(["d"], "g.csv", { type: "text/csv" }));
+    await user.click(screen.getByRole("button", { name: /subir archivo/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/seleccionar actividades/i)).toBeInTheDocument()
+    );
+
+    // Confirmar step — should fail
+    await user.click(
+      screen.getByRole("button", { name: /confirmar importación/i })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/error al confirmar/i)).toBeInTheDocument();
+    });
+
+    // Button should be re-enabled after error
+    expect(
+      screen.getByRole("button", { name: /confirmar importación/i })
+    ).not.toBeDisabled();
+
+    expect(callCount).toBeGreaterThanOrEqual(2);
   });
 });

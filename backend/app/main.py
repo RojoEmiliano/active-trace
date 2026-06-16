@@ -19,7 +19,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.database import dispose_engine, get_session_factory, init_engine
 from app.core.logging import configure_logging
 from app.core.observability import init_telemetry
@@ -95,7 +95,7 @@ def create_app() -> FastAPI:
     _register_routers(application)
 
     # 4. Register middleware.
-    _register_middleware(application)
+    _register_middleware(application, settings)
 
     # 5. Initialise OpenTelemetry (non-fatal — logs warning and continues if it fails).
     init_telemetry(
@@ -167,7 +167,7 @@ def _register_routers(application: FastAPI) -> None:
     application.include_router(facturas_router)
 
 
-def _register_middleware(application: FastAPI) -> None:
+def _register_middleware(application: FastAPI, settings: Settings) -> None:
     """Register application middleware."""
     from app.core.request_context import current_request_ip, current_request_ua
 
@@ -179,10 +179,10 @@ def _register_middleware(application: FastAPI) -> None:
         current_request_ua.set(ua)
         return await call_next(request)
 
-    # CORS — permissive in development, tighten in production via env config.
+    # CORS — origins configured via ALLOWED_ORIGINS env variable.
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],  # TODO: restrict in production via settings
+        allow_origins=settings.allowed_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

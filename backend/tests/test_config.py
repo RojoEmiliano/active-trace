@@ -85,3 +85,32 @@ class TestSettingsValidationErrors:
 
         with pytest.raises((ValidationError, ValueError)):
             Settings()
+
+
+class TestAllowedOriginsValidator:
+    """(TRIANGULATE) allowed_origins field_validator handles str and list inputs."""
+
+    def test_allowed_origins_from_comma_string(self, monkeypatch):
+        """A comma-separated string env value is split into a list of stripped origins."""
+        monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@localhost:5432/db")
+        monkeypatch.setenv("SECRET_KEY", "a" * 32)
+        monkeypatch.setenv("ENCRYPTION_KEY", "b" * 32)
+        monkeypatch.setenv("ALLOWED_ORIGINS", "https://a.com,https://b.com")
+
+        from app.core.config import Settings
+
+        s = Settings()
+        assert s.allowed_origins == ["https://a.com", "https://b.com"]
+
+    def test_allowed_origins_default(self, monkeypatch):
+        """Without ALLOWED_ORIGINS set, the default includes localhost dev ports."""
+        monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@localhost:5432/db")
+        monkeypatch.setenv("SECRET_KEY", "a" * 32)
+        monkeypatch.setenv("ENCRYPTION_KEY", "b" * 32)
+        monkeypatch.delenv("ALLOWED_ORIGINS", raising=False)
+
+        from app.core.config import Settings
+
+        s = Settings()
+        assert "http://localhost:5173" in s.allowed_origins
+        assert "http://localhost:3000" in s.allowed_origins

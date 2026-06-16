@@ -28,6 +28,10 @@ export const importarResponseSchema = z.object({
   mensaje: z.string().optional(),
 });
 
+export const calificacionCargarResponseSchema = z.object({
+  importadas: z.number().int().nonnegative(),
+});
+
 export const estadoComunicacionSchema = z.enum([
   "Pendiente",
   "Enviando",
@@ -101,6 +105,7 @@ export const comunicarFormSchema = z.object({
 export type AlumnoAtrasado = z.infer<typeof alumnoAtrasadoSchema>;
 export type ActividadDetectada = z.infer<typeof actividadDetectadaSchema>;
 export type ImportarResponse = z.infer<typeof importarResponseSchema>;
+export type CalificacionCargarResponse = z.infer<typeof calificacionCargarResponseSchema>;
 export type EstadoComunicacion = z.infer<typeof estadoComunicacionSchema>;
 export type Comunicacion = z.infer<typeof comunicacionSchema>;
 export type UmbralMateria = z.infer<typeof umbralMateriaSchema>;

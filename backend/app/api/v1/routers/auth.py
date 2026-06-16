@@ -184,31 +184,7 @@ async def me(
     session: AsyncSession = Depends(get_db),
 ) -> MeResponse:
     """Return the current user's profile, roles, and effective permissions."""
-    from app.repositories.rol_repo import RolRepository
-
-    rol_repo = RolRepository(session, current_user.tenant_id)
-
-    # Load roles assigned to this user (via UsuarioRol)
-    roles = await rol_repo.get_all()
-    from app.models.usuario_rol import UsuarioRol
-    from sqlalchemy import select as _select
-
-    ur_result = await session.execute(
-        _select(UsuarioRol).where(UsuarioRol.usuario_id == current_user.id)
-    )
-    user_rol_ids = {ur.rol_id for ur in ur_result.scalars().all()}
-    user_roles = [r.nombre for r in roles if r.id in user_rol_ids]
-
-    # Load effective permissions via RBAC service
-    permissions = await rol_repo.get_permisos_efectivos(current_user.id)
-
-    return MeResponse(
-        id=current_user.id,
-        email=current_user.email,
-        nombre=current_user.nombre,
-        roles=user_roles,
-        permissions=sorted(permissions),
-    )
+    return await auth_service.get_me_profile(current_user, session)
 
 
 # ---------------------------------------------------------------------------

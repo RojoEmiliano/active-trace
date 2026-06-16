@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     - LOG_LEVEL: logging level, default "INFO"
     - OTLP_ENDPOINT: OpenTelemetry exporter endpoint, default "" (disabled)
     - OTEL_SERVICE_NAME: service name for traces, default "activia-trace-api"
+    - ALLOWED_ORIGINS: CORS allowed origins, comma-separated. Default: localhost dev ports.
     """
 
     model_config = SettingsConfigDict(
@@ -68,6 +69,15 @@ class Settings(BaseSettings):
         default=30, description="Intervalo en segundos entre ciclos del worker de comunicaciones"
     )
 
+    # --- CORS ---
+    allowed_origins: str | list[str] = Field(
+        default=["http://localhost:5173", "http://localhost:3000"],
+        description=(
+            "Orígenes CORS permitidos. En .env, separar por coma: "
+            "ALLOWED_ORIGINS=https://app.dominio.com,https://admin.dominio.com"
+        ),
+    )
+
     # --- OpenTelemetry ---
     otlp_endpoint: str = Field(
         default="", description="OTLP exporter endpoint (empty = disabled)"
@@ -93,6 +103,14 @@ class Settings(BaseSettings):
                 f"ENCRYPTION_KEY must be exactly 32 characters (AES-256), got {len(v)}"
             )
         return v
+
+    @field_validator("allowed_origins", mode="before")
+    @classmethod
+    def parse_allowed_origins(cls, v: object) -> list[str]:
+        """Accept comma-separated string or list from env."""
+        if isinstance(v, str):
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v  # already a list (JSON-parsed by pydantic-settings)
 
 
 def get_settings() -> Settings:

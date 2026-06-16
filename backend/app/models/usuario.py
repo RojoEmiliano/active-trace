@@ -58,9 +58,10 @@ class Usuario(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftDelete
 
     __tablename__ = "usuarios"
     __table_args__ = (
-        # email_lookup_hash must be globally unique — one email per user system-wide.
-        # This also enforces uniqueness within a tenant (since it's global unique).
-        UniqueConstraint("email_lookup_hash", name="uq_usuarios_email_lookup_hash"),
+        # email_lookup_hash must be unique per tenant — same email in different tenants is allowed.
+        # The composite (tenant_id, email_lookup_hash) enforces the correct multi-tenant uniqueness.
+        # C-32: changed from global unique to per-tenant unique.
+        UniqueConstraint("tenant_id", "email_lookup_hash", name="uq_usuarios_tenant_email_lookup_hash"),
     )
 
     # PII — stored as AES-256-GCM ciphertext via EncryptedString TypeDecorator

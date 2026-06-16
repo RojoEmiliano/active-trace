@@ -43,6 +43,7 @@ from app.repositories.refresh_token_repo import RefreshTokenRepository
 from app.repositories.usuario_repo import UsuarioRepository
 from app.schemas.auth import (
     Enroll2FAResponse,
+    MeResponse,
     MfaChallengeResponse,
     MessageResponse,
     TokenPair,
@@ -368,6 +369,48 @@ async def reset(
 
     await pr_repo.mark_used(prt)
     return MessageResponse(message="Password reset successfully")
+
+
+async def get_me_profile(
+    usuario: Usuario,
+    session: AsyncSession,
+) -> MeResponse:
+    """Load the current user's roles and effective permissions.
+
+    Called exclusively by GET /api/auth/me. Moved here from the router
+    to comply with rule #11 (no direct DB access in routers).
+
+    Args:
+        usuario: The authenticated user (resolved from get_current_user in the router).
+        session: Async DB session (injected by the router via Depends(get_db)).
+
+    Returns:
+        MeResponse with id, email, nombre, roles and sorted permissions.
+    """
+    from app.models.usuario_rol import UsuarioRol
+    from app.repositories.rol_repo import RolRepository
+    from sqlalchemy import select as _select
+
+    rol_repo = RolRepository(session, usuario.tenant_id)
+
+    # Load all roles for this tenant, then filter to the ones assigned to this user
+    roles = await rol_repo.get_all()
+    ur_result = await session.execute(
+        _select(UsuarioRol).where(UsuarioRol.usuario_id == usuario.id)
+    )
+    user_rol_ids = {ur.rol_id for ur in ur_result.scalars().all()}
+    user_roles = [r.nombre for r in roles if r.id in user_rol_ids]
+
+    # Load effective permissions via RBAC
+    permissions = await rol_repo.get_permisos_efectivos(usuario.id)
+
+    return MeResponse(
+        id=usuario.id,
+        email=usuario.email,
+        nombre=usuario.nombre,
+        roles=user_roles,
+        permissions=sorted(permissions),
+    )
 
 
 # ---------------------------------------------------------------------------
