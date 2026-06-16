@@ -36,6 +36,12 @@ export const MENU_ITEMS: MenuItem[] = [
     requiredPermission: "equipos:ver-propios",
   },
   {
+    label: "Padrón",
+    icon: "📥",
+    path: "/padron/importar",
+    requiredPermission: "padron:cargar",
+  },
+  {
     label: "Coordinación",
     icon: "🎓",
     path: "/coordinacion/equipos",

@@ -166,6 +166,13 @@ const FechasAcademicasPage = lazy(() =>
   }))
 );
 
+// Padron module
+const PadronImportPage = lazy(() =>
+  import("@/features/padron/pages/PadronImportPage").then((m) => ({
+    default: m.PadronImportPage,
+  }))
+);
+
 // Comision module
 const ImportarCalificacionesPage = lazy(() =>
   import("@/features/comision/pages/ImportarCalificacionesPage").then((m) => ({
@@ -490,6 +497,17 @@ const routes: RouteObject[] = [
           <RequireAuth permission="estructura:gestionar">
             <Suspense fallback={<PageFallback />}>
               <FechasAcademicasPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      // Padron routes
+      {
+        path: "/padron/importar",
+        element: (
+          <RequireAuth permission="padron:cargar">
+            <Suspense fallback={<PageFallback />}>
+              <PadronImportPage />
             </Suspense>
           </RequireAuth>
         ),
