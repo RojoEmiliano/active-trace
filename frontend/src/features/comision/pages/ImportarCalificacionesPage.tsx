@@ -4,44 +4,71 @@
  * FL-02 paso 3: PROFESOR sube archivo del LMS, ve las actividades detectadas
  * y selecciona cuáles incluir en el análisis.
  *
+ * Paso 1 (preview): sube el archivo → backend retorna actividades detectadas.
+ * Paso 2 (confirmar): re-envía el mismo archivo con las actividades seleccionadas
+ *   → backend persiste calificaciones → redirige a /atrasados.
+ *
+ * asignacion_id se obtiene del search param ?asignacion_id=<uuid> porque la URL
+ * solo expone materiaId como path param (/comision/:materiaId/importar).
+ *
  * Permiso requerido: calificaciones:importar (guard en router)
  */
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { FileUploadZone } from "../components/FileUploadZone";
 import { ActividadSelector } from "../components/ActividadSelector";
 import { useImportarCalificaciones } from "../hooks/useImportarCalificaciones";
+import { useConfirmarImportacion } from "../hooks/useConfirmarImportacion";
 import type { ImportarResponse } from "../types";
 
 export function ImportarCalificacionesPage() {
   const { materiaId = "" } = useParams<{ materiaId: string }>();
+  const [searchParams] = useSearchParams();
+  const asignacionId = searchParams.get("asignacion_id") ?? "";
+  const navigate = useNavigate();
+
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [importResult, setImportResult] = useState<ImportarResponse | null>(null);
   const [selectedActividades, setSelectedActividades] = useState<string[]>([]);
 
-  const mutation = useImportarCalificaciones();
+  const previewMutation = useImportarCalificaciones();
+  const confirmarMutation = useConfirmarImportacion();
 
   function handleFileSelected(file: File) {
     setSelectedFile(file);
     setImportResult(null);
     setSelectedActividades([]);
+    confirmarMutation.reset();
   }
 
   async function handleUpload() {
     if (!selectedFile) return;
-    const result = await mutation.mutateAsync({
-      materiaId,
-      file: selectedFile,
-    });
-    setImportResult(result);
-    setSelectedActividades(result.actividades_detectadas.map((a) => a.nombre));
+    try {
+      const result = await previewMutation.mutateAsync({
+        materiaId,
+        asignacionId,
+        file: selectedFile,
+      });
+      setImportResult(result);
+      setSelectedActividades(result.actividades_detectadas.map((a) => a.nombre));
+    } catch {
+      // previewMutation.isError is now true — JSX renders the error message
+    }
   }
 
-  function handleConfirmar() {
-    // Future: POST /api/v1/calificaciones/confirmar-actividades with selectedActividades
-    // For now, selection is sent along with the import POST (server persists the file)
-    // and the user navigates to atrasados.
-    alert(`Importación confirmada con ${selectedActividades.length} actividades`);
+  async function handleConfirmar() {
+    if (selectedActividades.length === 0 || !selectedFile || !materiaId) return;
+    try {
+      await confirmarMutation.mutateAsync({
+        materiaId,
+        asignacionId,
+        actividades: selectedActividades,
+        file: selectedFile,
+      });
+      void navigate(`/comision/${materiaId}/atrasados`);
+    } catch {
+      // confirmarMutation.isError is now true — JSX renders the error message
+    }
   }
 
   return (
@@ -59,7 +86,7 @@ export function ImportarCalificacionesPage() {
         </h2>
         <FileUploadZone
           onFileSelected={handleFileSelected}
-          disabled={mutation.isPending}
+          disabled={previewMutation.isPending}
           selectedFileName={selectedFile?.name ?? null}
         />
       </section>
@@ -67,13 +94,13 @@ export function ImportarCalificacionesPage() {
       {selectedFile && !importResult && (
         <div className="mb-6">
           <button
-            onClick={() => void handleUpload()}
-            disabled={mutation.isPending}
+            onClick={() => { void handleUpload(); }}
+            disabled={previewMutation.isPending}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {mutation.isPending ? "Procesando..." : "Subir archivo"}
+            {previewMutation.isPending ? "Procesando..." : "Subir archivo"}
           </button>
-          {mutation.isError && (
+          {previewMutation.isError && (
             <p className="mt-2 text-sm text-red-600">
               Error al subir el archivo. Intentá de nuevo.
             </p>
@@ -99,12 +126,20 @@ export function ImportarCalificacionesPage() {
           </section>
 
           <button
-            onClick={handleConfirmar}
-            disabled={selectedActividades.length === 0}
+            onClick={() => { void handleConfirmar(); }}
+            disabled={confirmarMutation.isPending || selectedActividades.length === 0}
             className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Confirmar importación ({selectedActividades.length} actividades)
+            {confirmarMutation.isPending
+              ? "Confirmando..."
+              : `Confirmar importación (${selectedActividades.length} actividades)`}
           </button>
+
+          {confirmarMutation.isError && (
+            <p className="mt-2 text-sm text-red-600">
+              Error al confirmar. Intentá de nuevo.
+            </p>
+          )}
         </>
       )}
     </div>
