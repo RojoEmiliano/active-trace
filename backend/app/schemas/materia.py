@@ -29,6 +29,11 @@ class MateriaCreate(BaseModel):
         max_length=500,
         description="Nombre completo de la materia",
     )
+    categoria: str | None = Field(
+        default=None,
+        max_length=50,
+        description="Categoría para cálculo de plus salarial (RN-33). Opcional.",
+    )
 
 
 class MateriaUpdate(BaseModel):
@@ -49,6 +54,11 @@ class MateriaUpdate(BaseModel):
         max_length=500,
         description="Nuevo nombre de la materia",
     )
+    categoria: str | None = Field(
+        default=None,
+        max_length=50,
+        description="Nueva categoría de la materia",
+    )
     estado: MateriaEstado | None = Field(
         default=None,
         description="Nuevo estado: Activa o Inactiva",
@@ -64,6 +74,7 @@ class MateriaRead(BaseModel):
     tenant_id: uuid.UUID
     codigo: str
     nombre: str
+    categoria: str | None
     estado: MateriaEstado
     created_at: datetime
     updated_at: datetime

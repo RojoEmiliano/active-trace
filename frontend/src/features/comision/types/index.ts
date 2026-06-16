@@ -124,3 +124,25 @@ export interface CrearComunicacionRequest {
   asunto: string;
   cuerpo: string;
 }
+
+// ---------------------------------------------------------------------------
+// Ranking y notas finales (C-38)
+// ---------------------------------------------------------------------------
+
+export interface RankingItem {
+  entrada_padron_id: string;
+  nombre: string;
+  apellidos: string;
+  actividades_aprobadas: number;
+  nota_promedio: number | null;
+  posicion: number;
+}
+
+export interface NotaFinal {
+  entrada_padron_id: string;
+  nombre: string;
+  apellidos: string;
+  actividades: string[];
+  nota_promedio: number | null;
+  aprobado_final: boolean;
+}

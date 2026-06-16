@@ -59,7 +59,7 @@ class MateriaService:
                 detail=f"Ya existe una materia con código '{body.codigo}' en este tenant",
             )
 
-        materia = Materia(codigo=body.codigo, nombre=body.nombre)
+        materia = Materia(codigo=body.codigo, nombre=body.nombre, categoria=body.categoria)
         await self._repo.add(materia)
         await self._session.flush()
 

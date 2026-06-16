@@ -8,11 +8,10 @@ Implementa:
   - CRUD de grilla salarial (SalarioBase, SalarioPlus)
 
 Fórmula RN-34:
-  Total = Base(rol, periodo) + Σ( Plus(grupo, rol, periodo).monto × N_comisiones )
+  Total = Base(rol, periodo) + Σ( Plus(grupo, rol, periodo).monto × N_comisiones_por_categoria )
 
-  Nota de implementación: Como el modelo actual de Materia no expone campo 'grupo',
-  N_comisiones es el total de comisiones del docente en la cohorte para el período.
-  Cuando Materia reciba campo 'categoria', esta lógica puede refinarse por grupo.
+  El campo materia.categoria (RN-33) permite agrupar las comisiones por categoría.
+  Las materias sin categoría se agrupan bajo la clave "sin_categoria".
 """
 from __future__ import annotations
 
@@ -26,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.asignacion import Asignacion
 from app.models.liquidacion import LiquidacionEstado
+from app.models.materia import Materia
 from app.models.rol import Rol
 from app.models.usuario import Usuario
 from app.repositories.audit_repo import AuditRepository
@@ -168,6 +168,11 @@ class LiquidacionService:
 
         Aplica RN-34: Total = Base(rol) + Σ(Plus(grupo, rol, periodo).monto × N_comisiones)
 
+        El plus se calcula agrupando las asignaciones por categoría de materia
+        (RN-33). Si la materia no tiene categoría, se agrupa bajo "sin_categoria"
+        como fallback. Cada plus vigente se multiplica por la cantidad de comisiones
+        del docente en esa categoría.
+
         Raises:
             409 si ya existe alguna liquidación cerrada para el período/cohorte.
             422 si no existe SalarioBase vigente para algún rol encontrado.
@@ -183,24 +188,27 @@ class LiquidacionService:
 
         plus_vigentes = await self._plus_repo.get_vigentes_por_periodo(req.periodo)
 
-        # Agrupar asignaciones por (usuario_id, rol_nombre)
+        # Agrupar asignaciones por (usuario_id, rol_nombre, categoria)
         docentes: dict[uuid.UUID, dict] = {}
-        for asig, rol_nombre, facturador in asignaciones:
+        for asig, rol_nombre, facturador, categoria in asignaciones:
             uid = asig.usuario_id
+            cat_key = categoria or "sin_categoria"
             if uid not in docentes:
                 docentes[uid] = {
                     "rol": rol_nombre,
                     "facturador": facturador,
-                    "n_comisiones": 0,
+                    "n_por_categoria": {},
                 }
             n = len(asig.comisiones) if asig.comisiones else 1
-            docentes[uid]["n_comisiones"] += n
+            docentes[uid]["n_por_categoria"][cat_key] = (
+                docentes[uid]["n_por_categoria"].get(cat_key, 0) + n
+            )
 
         resultados: list[LiquidacionOut] = []
         for usuario_id, info in docentes.items():
             rol_nombre: str = info["rol"]
             facturador: bool = info["facturador"]
-            n_comisiones: int = info["n_comisiones"]
+            n_por_categoria: dict[str, int] = info["n_por_categoria"]
 
             base = await self._base_repo.get_vigente(rol_nombre, req.periodo)
             if base is None:
@@ -213,11 +221,13 @@ class LiquidacionService:
                 )
 
             monto_base = Decimal(str(base.monto))
-            monto_plus = sum(
-                Decimal(str(p.monto)) * n_comisiones
-                for p in plus_vigentes
-                if p.rol == rol_nombre
-            )
+            monto_plus = Decimal("0")
+            for cat_key, n_comisiones in n_por_categoria.items():
+                monto_plus += sum(
+                    Decimal(str(p.monto)) * n_comisiones
+                    for p in plus_vigentes
+                    if p.rol == rol_nombre and p.grupo == cat_key
+                )
             total = monto_base + monto_plus
             es_nexo = rol_nombre.lower() == "nexo"
 
@@ -429,12 +439,13 @@ class LiquidacionService:
 
     async def _get_asignaciones_vigentes(
         self, cohorte_id: uuid.UUID, ref: date
-    ) -> list[tuple[Asignacion, str, bool]]:
-        """Devuelve (Asignacion, rol_nombre, facturador) para el cohorte en la fecha de referencia."""
+    ) -> list[tuple[Asignacion, str, bool, str | None]]:
+        """Devuelve (Asignacion, rol_nombre, facturador, materia_categoria)."""
         stmt = (
-            select(Asignacion, Rol.nombre, Usuario.facturador)
+            select(Asignacion, Rol.nombre, Usuario.facturador, Materia.categoria)
             .join(Rol, Rol.id == Asignacion.rol_id)
             .join(Usuario, Usuario.id == Asignacion.usuario_id)
+            .outerjoin(Materia, Materia.id == Asignacion.materia_id)
             .where(
                 and_(
                     Asignacion.tenant_id == self._tenant_id,
@@ -450,4 +461,4 @@ class LiquidacionService:
             )
         )
         result = await self._session.execute(stmt)
-        return [(row[0], row[1], row[2]) for row in result.all()]
+        return [(row[0], row[1], row[2], row[3]) for row in result.all()]

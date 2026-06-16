@@ -36,6 +36,12 @@ export const MENU_ITEMS: MenuItem[] = [
     requiredPermission: "equipos:ver-propios",
   },
   {
+    label: "Mis Coloquios",
+    icon: "📝",
+    path: "/mis-coloquios",
+    requiredPermission: "coloquios:reservar",
+  },
+  {
     label: "Padrón",
     icon: "📥",
     path: "/padron/importar",
@@ -76,5 +82,17 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: "📊",
     path: "/admin/auditoria",
     requiredPermission: "auditoria:ver",
+  },
+  {
+    label: "Ranking",
+    icon: "🏆",
+    path: "/comision",
+    requiredPermission: "atrasados:ver",
+  },
+  {
+    label: "Notas Finales",
+    icon: "📋",
+    path: "/comision",
+    requiredPermission: "atrasados:ver",
   },
 ];
