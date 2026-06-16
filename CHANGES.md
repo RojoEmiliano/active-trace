@@ -621,15 +621,83 @@ C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 →
 
 ---
 
+---
+
+## FASE 6 — Mejoras Post-Review (Batch 1 y 2)
+
+> Changes surgidos del code review profesional del equipo. Todos archivados.
+
+### [C-32] `fix-email-uniqueness-per-tenant`
+- **Estado**: `[x]` completo
+- **Scope**: Constraint de unicidad de email pasó de GLOBAL a compuesta `(tenant_id, email_lookup_hash)` en modelo y migración.
+- **Dependencias**: `C-07`
+- **Governance**: ALTO
+
+### [C-33] `confirmar-importacion-calificaciones`
+- **Estado**: `[x]` completo
+- **Scope**: `handleConfirmar()` en `ImportarCalificacionesPage` conectado al backend via mutation hook; redirige a `/atrasados` tras éxito.
+- **Dependencias**: `C-22`
+- **Governance**: BAJO
+
+### [C-34] `padron-import-ui`
+- **Estado**: `[x]` completo
+- **Scope**: UI completa de importación de padrón: selección de carrera/cohorte, drag-and-drop de archivo, botón de sync Moodle.
+- **Dependencias**: `C-22`
+- **Governance**: BAJO
+
+### [C-35] `cors-production-hardening`
+- **Estado**: `[x]` completo
+- **Scope**: `allowed_origins` configurable por env con validator `parse_allowed_origins`; reemplazó wildcard `"*"`.
+- **Dependencias**: `C-01`
+- **Governance**: ALTO
+
+### [C-36] `refactor-auth-me-service`
+- **Estado**: `[x]` completo
+- **Scope**: Lógica de `GET /api/auth/me` movida del router a `auth_service.get_me_profile()`. Router solo delega.
+- **Dependencias**: `C-03`
+- **Governance**: BAJO
+
+### [C-37] `materia-categoria-y-rn33`
+- **Estado**: `[x]` completo
+- **Scope**: Campo `categoria VARCHAR(50)` en `Materia` + migración 020 + schemas actualizados + agrupación por categoría en cálculo de liquidaciones (RN-33).
+- **Dependencias**: `C-06`, `C-18`
+- **Governance**: MEDIO
+
+### [C-38] `frontend-ranking-y-notas-finales`
+- **Estado**: `[x]` completo
+- **Scope**: Páginas `RankingPage` y `NotasFinalesPage` en `features/comision/` con servicio `analisisService.ts` y hooks `useAnalisis.ts`. Rutas `/comision/:cohorteId/:materiaId/ranking` y `.../notas-finales`.
+- **Dependencias**: `C-22`
+- **Governance**: BAJO
+
+### [C-39] `frontend-coloquios-alumno`
+- **Estado**: `[x]` completo
+- **Scope**: Página `ColoquiosAlumnoPage` para reserva de turnos de coloquio (rol ALUMNO). Guard `coloquios:reservar`. Ruta `/mis-coloquios`.
+- **Dependencias**: `C-23`
+- **Governance**: BAJO
+
+### [C-40] `tests-monitores-router`
+- **Estado**: `[x]` completo
+- **Scope**: Tests de `test_get_current_user.py`: autenticación vía cookie HttpOnly, fallback Bearer header, 401 cuando ninguno está presente.
+- **Dependencias**: `C-03`
+- **Governance**: BAJO
+
+### [C-41] `jwt-storage-y-csrf`
+- **Estado**: `[x]` completo
+- **Scope**: Migración completa de `sessionStorage` a cookies HttpOnly + SameSite=Strict (ADR-004 Opción C). Backend setea/limpia cookies en login/refresh/logout. Frontend: `withCredentials: true`, interceptor de refresh transparente, guard anti-loop en redirect a `/login`. ADR documentado en `docs/adr/004-jwt-token-storage.md`.
+- **Dependencias**: `C-03`, `C-21`
+- **Governance**: CRITICO
+
+---
+
 ## Resumen
 
 | Métrica | Valor |
 |---------|-------|
-| Total de changes | 31 |
-| Fases | 6 (FASE 0 a FASE 5) |
+| Total de changes | 41 |
+| Fases | 7 (FASE 0 a FASE 6) |
 | Camino crítico | 10 changes (`C-01 → C-02 → C-03 → C-04 → C-06 → C-07 → C-09 → C-10 → C-11 → C-12`) |
 | Gates de paralelismo | 11 (GATE 0 a GATE 10) |
-| Changes CRITICO (governance) | 6 (C-02, C-03, C-04, C-05, C-07, C-18) |
+| Changes CRITICO (governance) | 8 (C-02, C-03, C-04, C-05, C-07, C-18, C-35, C-41) |
 | Primer fork | GATE 4 (tras C-04, seguridad lista) |
 
 **Primer change recomendado**: `C-01` (foundation-setup).
