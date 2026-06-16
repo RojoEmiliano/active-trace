@@ -5,6 +5,8 @@ Loads from environment variables and/or a .env file at startup.
 A missing required variable or invalid value raises ValidationError immediately,
 preventing the application from starting with a broken configuration.
 """
+from functools import lru_cache
+
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -70,7 +72,7 @@ class Settings(BaseSettings):
     )
 
     # --- CORS ---
-    allowed_origins: str | list[str] = Field(
+    allowed_origins: list[str] = Field(
         default=["http://localhost:5173", "http://localhost:3000"],
         description=(
             "Orígenes CORS permitidos. En .env, separar por coma: "
@@ -113,10 +115,11 @@ class Settings(BaseSettings):
         return v  # already a list (JSON-parsed by pydantic-settings)
 
 
+@lru_cache(maxsize=None)
 def get_settings() -> Settings:
-    """Return a Settings instance.
+    """Return a cached Settings instance.
 
-    In production, call once at startup and pass around.
+    Cached globally so env vars are parsed once at startup.
     Use FastAPI's Depends(get_settings) for dependency injection.
     """
     return Settings()

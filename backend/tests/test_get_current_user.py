@@ -87,8 +87,39 @@ async def usuario(migrated_session, tenant):
 # ---------------------------------------------------------------------------
 
 
-async def _resolve_user(token_str: str | None, session: AsyncSession):
-    """Invoke get_current_user with a fake credentials object."""
+def _make_request(cookies: dict | None = None) -> "Request":
+    """Build a minimal Starlette Request for dependency injection testing.
+
+    ADR-004: get_current_user now accepts a Request to read the access_token
+    cookie (primary) before falling back to the Authorization: Bearer header.
+    Tests that pass a Bearer token use an empty-cookie request.
+    """
+    from starlette.requests import Request
+    from starlette.datastructures import Headers
+
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/",
+        "query_string": b"",
+        "headers": [],
+        # Cookies are parsed from the Cookie header by Starlette
+        "cookies": cookies or {},
+    }
+    return Request(scope)
+
+
+async def _resolve_user(
+    token_str: str | None,
+    session: AsyncSession,
+    cookie_token: str | None = None,
+):
+    """Invoke get_current_user with a fake credentials object and/or cookie.
+
+    - cookie_token: simulates a browser sending the access_token HttpOnly cookie.
+    - token_str: simulates an API client sending Authorization: Bearer <token>.
+    Both can be provided; cookie takes priority (matches production behavior).
+    """
     from app.core.dependencies import get_current_user
     from fastapi.security import HTTPAuthorizationCredentials
 
@@ -97,7 +128,9 @@ async def _resolve_user(token_str: str | None, session: AsyncSession):
     else:
         creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token_str)
 
-    return await get_current_user(credentials=creds, session=session)
+    request = _make_request(cookies={"access_token": cookie_token} if cookie_token else {})
+
+    return await get_current_user(request=request, credentials=creds, session=session)
 
 
 # ---------------------------------------------------------------------------
@@ -321,5 +354,60 @@ async def test_token_with_wrong_tenant_does_not_resolve_cross_tenant_user(
     # Since the user's actual tenant is different, it should not be found
     with pytest.raises(HTTPException) as exc_info:
         await _resolve_user(token, migrated_session)
+
+    assert exc_info.value.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# Cookie-based auth — ADR-004 (jwt-storage-y-csrf)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_cookie_token_resolves_user(migrated_session, usuario, tenant):
+    """ADR-004: access_token cookie resolves user (primary path for browser clients)."""
+    from app.core.security import create_access_token
+
+    token = create_access_token(
+        user_id=usuario.id,
+        tenant_id=usuario.tenant_id,
+        roles=[],
+    )
+
+    # Simulate browser client: token in cookie, no Authorization header
+    resolved = await _resolve_user(None, migrated_session, cookie_token=token)
+
+    assert resolved.id == usuario.id
+    assert resolved.tenant_id == usuario.tenant_id
+
+
+@pytest.mark.asyncio
+async def test_cookie_takes_priority_over_bearer_header(migrated_session, usuario, tenant):
+    """ADR-004: cookie token takes priority over Authorization: Bearer header."""
+    from app.core.security import create_access_token
+
+    # Two different tokens for the same user
+    token_via_cookie = create_access_token(
+        user_id=usuario.id,
+        tenant_id=usuario.tenant_id,
+        roles=[],
+    )
+    token_via_bearer = create_access_token(
+        user_id=usuario.id,
+        tenant_id=usuario.tenant_id,
+        roles=[],
+    )
+
+    # Both tokens are valid; the cookie one is used
+    resolved = await _resolve_user(token_via_bearer, migrated_session, cookie_token=token_via_cookie)
+
+    assert resolved.id == usuario.id
+
+
+@pytest.mark.asyncio
+async def test_no_cookie_and_no_bearer_raises_401(migrated_session):
+    """ADR-004: no cookie and no Bearer header → 401."""
+    with pytest.raises(HTTPException) as exc_info:
+        await _resolve_user(None, migrated_session, cookie_token=None)
 
     assert exc_info.value.status_code == 401

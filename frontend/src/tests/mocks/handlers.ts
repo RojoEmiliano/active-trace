@@ -31,16 +31,15 @@ export const handlers = [
   }),
 
   // POST /api/auth/refresh — success
-  http.post(`${BASE_URL}/api/auth/refresh`, async ({ request }) => {
-    const body = (await request.json()) as { refresh_token: string };
-    if (body.refresh_token === "mock-refresh-token") {
-      return HttpResponse.json({
-        access_token: "new-access-token",
-        refresh_token: "new-refresh-token",
-        token_type: "bearer",
-      });
-    }
-    return HttpResponse.json({ detail: "Invalid refresh token" }, { status: 401 });
+  // ADR-004: the frontend sends an empty body {}; refresh token is in the HttpOnly
+  // cookie (in browsers). In JSDOM tests, cookies aren't sent, so we return success
+  // unconditionally in the default handler. Tests that need 401 override this handler.
+  http.post(`${BASE_URL}/api/auth/refresh`, () => {
+    return HttpResponse.json({
+      access_token: "new-access-token",
+      refresh_token: "new-refresh-token",
+      token_type: "bearer",
+    });
   }),
 
   // POST /api/auth/logout
@@ -49,18 +48,19 @@ export const handlers = [
   }),
 
   // GET /api/auth/me
-  http.get(`${BASE_URL}/api/auth/me`, ({ request }) => {
-    const auth = request.headers.get("Authorization");
-    if (!auth || !auth.startsWith("Bearer ")) {
-      return HttpResponse.json({ detail: "Unauthorized" }, { status: 401 });
-    }
-    return HttpResponse.json({
-      id: "00000000-0000-0000-0000-000000000001",
-      email: "valid@test.com",
-      nombre: "Test User",
-      roles: ["docente"],
-      permissions: ["alumnos:ver"],
-    });
+  // ADR-004: auth is via HttpOnly cookie in browsers. In JSDOM (Vitest), cookies
+  // are not sent by axios even with withCredentials=true, so we cannot distinguish
+  // "authenticated" from "unauthenticated" by cookie presence.
+  //
+  // Default: return 401 to simulate "no active session / no cookie".
+  // This causes SessionProvider to start with isAuthenticated=false on mount,
+  // which is the correct default state.
+  //
+  // Tests that need /api/auth/me to succeed (e.g. after a successful login)
+  // must use server.use() to override this handler for the duration of that test.
+  // See SessionProvider.test.tsx for the override pattern.
+  http.get(`${BASE_URL}/api/auth/me`, () => {
+    return HttpResponse.json({ detail: "Unauthorized" }, { status: 401 });
   }),
 
   // POST /api/auth/forgot

@@ -18,6 +18,7 @@ export function NotasFinalesPage() {
     materiaId: string;
   }>();
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const { data, isLoading, isError, error, refetch } = useNotasFinales(
     cohorteId,
@@ -27,6 +28,7 @@ export function NotasFinalesPage() {
   async function handleExportCSV() {
     if (!cohorteId || !materiaId) return;
     setExporting(true);
+    setExportError(null);
     try {
       const blob = await getNotasFinalesCSV({ cohorteId, materiaId });
       const url = URL.createObjectURL(blob);
@@ -36,8 +38,7 @@ export function NotasFinalesPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      // Error handling is done by the query, but if the export-specific call
-      // fails we just log it silently to avoid disrupting the UI
+      setExportError("Error al exportar el CSV. Intentá de nuevo.");
     } finally {
       setExporting(false);
     }
@@ -55,13 +56,18 @@ export function NotasFinalesPage() {
           </p>
         </div>
         {data && data.length > 0 && (
-          <button
-            onClick={() => void handleExportCSV()}
-            disabled={exporting}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
-          >
-            {exporting ? "Exportando..." : "Exportar CSV"}
-          </button>
+          <div className="flex flex-col items-end gap-1">
+            <button
+              onClick={() => void handleExportCSV()}
+              disabled={exporting}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+            >
+              {exporting ? "Exportando..." : "Exportar CSV"}
+            </button>
+            {exportError && (
+              <p className="text-xs text-red-600">{exportError}</p>
+            )}
+          </div>
         )}
       </div>
 

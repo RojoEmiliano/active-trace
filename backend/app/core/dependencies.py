@@ -9,10 +9,14 @@ Implemented in C-03:
 
 Implemented in C-04:
   - require_permission: RBAC guard factory — fail-closed (403 si sin permiso)
+
+Updated in jwt-storage-y-csrf:
+  - get_current_user: reads token from HttpOnly cookie first, falls back to
+    Authorization: Bearer header for backward compatibility with API clients / tests.
 """
 import uuid
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,14 +27,19 @@ _bearer_scheme = HTTPBearer(auto_error=False)
 
 
 async def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     session: AsyncSession = Depends(get_db),
 ):
-    """Resolve the authenticated user from the Authorization: Bearer JWT.
+    """Resolve the authenticated user from the JWT access token.
 
-    Extracts the JWT from the Authorization header, verifies its signature and
-    expiration, validates it is an access token (not refresh or mfa), then loads
-    the corresponding Usuario from the database using the user_id and tenant_id
+    Token source priority (fail-closed — 401 if neither present):
+      1. HttpOnly cookie ``access_token`` (browser clients with Opción C cookies)
+      2. Authorization: Bearer header (API clients, test suite, backward compat)
+
+    After resolving the raw token string, verifies its signature and expiration,
+    validates it is an access token (not refresh or mfa), then loads the
+    corresponding Usuario from the database using the user_id and tenant_id
     from the verified JWT claims.
 
     Identity rule: the user_id and tenant_id are ALWAYS derived from the verified
@@ -43,11 +52,18 @@ async def get_current_user(
         HTTPException(401): Token absent, invalid signature, expired, wrong type,
                             user not found, or user is soft-deleted.
     """
-    if credentials is None:
+    # 1. Try cookie first (browser clients with HttpOnly cookies)
+    raw_token: str | None = request.cookies.get("access_token")
+
+    # 2. Fall back to Authorization: Bearer header (API clients / tests)
+    if not raw_token and credentials is not None:
+        raw_token = credentials.credentials
+
+    if not raw_token:
         raise HTTPException(status_code=401, detail="Authorization header required")
 
     try:
-        claims = decode_token(credentials.credentials)
+        claims = decode_token(raw_token)
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 

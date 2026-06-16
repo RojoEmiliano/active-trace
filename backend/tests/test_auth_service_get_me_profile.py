@@ -26,17 +26,36 @@ pytestmark = pytest.mark.integration
 # ---------------------------------------------------------------------------
 
 
+async def _drop_all_clean(conn) -> None:
+    """drop_all + drop leftover PostgreSQL ENUM types that SQLAlchemy misses."""
+    from app.core.database import Base
+    import app.models  # noqa: F401
+    from sqlalchemy import text
+
+    await conn.run_sync(lambda c: Base.metadata.drop_all(c, checkfirst=True))
+    result = await conn.execute(
+        text(
+            "SELECT typname FROM pg_type "
+            "WHERE typcategory = 'E' "
+            "AND typnamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'public')"
+        )
+    )
+    for (typname,) in result.fetchall():
+        await conn.execute(text(f'DROP TYPE IF EXISTS "{typname}" CASCADE'))
+
+
 @pytest_asyncio.fixture(autouse=True)
 async def ensure_tables(test_engine):
-    """Create all tables before each test (idempotent). Drop after."""
+    """Create all tables before each test. Drop tables + ENUMs after."""
     from app.core.database import Base
     import app.models  # noqa: F401
 
     async with test_engine.begin() as conn:
+        await _drop_all_clean(conn)
         await conn.run_sync(Base.metadata.create_all)
     yield
     async with test_engine.begin() as conn:
-        await conn.run_sync(lambda c: Base.metadata.drop_all(c, checkfirst=True))
+        await _drop_all_clean(conn)
 
 
 # ---------------------------------------------------------------------------

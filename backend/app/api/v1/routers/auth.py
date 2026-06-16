@@ -25,10 +25,11 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import audit
+from app.core.config import get_settings
 from app.core.dependencies import get_current_user, get_db
 from app.core.impersonation import get_impersonation_context
 from app.core.permissions import require_permission
@@ -55,6 +56,47 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 # ---------------------------------------------------------------------------
+# Cookie helpers
+# ---------------------------------------------------------------------------
+
+def _set_auth_cookies(response: Response, tokens: "TokenPair") -> None:
+    """Write access_token and refresh_token as HttpOnly cookies.
+
+    - secure=True only in production (allows local dev over HTTP).
+    - samesite="strict" mitigates CSRF without a separate CSRF token.
+    - refresh_token path is restricted to /api/auth/refresh so the browser
+      only sends it on rotation requests (defence-in-depth).
+    """
+    settings = get_settings()
+    is_production = settings.app_env == "production"
+
+    response.set_cookie(
+        key="access_token",
+        value=tokens.access_token,
+        httponly=True,
+        samesite="strict",
+        secure=is_production,
+        max_age=settings.access_token_expire_minutes * 60,
+        path="/",
+    )
+    response.set_cookie(
+        key="refresh_token",
+        value=tokens.refresh_token,
+        httponly=True,
+        samesite="strict",
+        secure=is_production,
+        max_age=settings.refresh_token_expire_days * 86400,
+        path="/api/auth/refresh",
+    )
+
+
+def _clear_auth_cookies(response: Response) -> None:
+    """Delete both auth cookies (logout)."""
+    response.delete_cookie(key="access_token", path="/")
+    response.delete_cookie(key="refresh_token", path="/api/auth/refresh")
+
+
+# ---------------------------------------------------------------------------
 # POST /api/auth/login
 # ---------------------------------------------------------------------------
 
@@ -66,15 +108,22 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
     description=(
         "Validates credentials (Argon2id). If 2FA is active, returns an mfa_token "
         "challenge. Otherwise returns an access+refresh pair. "
+        "Tokens are also set as HttpOnly cookies (SameSite=Strict) for browser clients. "
         "Rate-limited: 5 failed attempts / 60s per (IP, email)."
     ),
 )
 async def login(
     request: Request,
+    response: Response,
     body: LoginRequest,
     session: AsyncSession = Depends(get_db),
 ) -> TokenPair | MfaChallengeResponse:
-    """Authenticate user and emit session or MFA challenge."""
+    """Authenticate user and emit session or MFA challenge.
+
+    On success (full token pair): sets access_token and refresh_token as HttpOnly
+    cookies in addition to returning them in the response body. MFA challenges do
+    not set cookies — the real tokens are set after /2fa/verify.
+    """
     ip = get_client_ip(request)
 
     # Rate limit check — before credential validation
@@ -90,6 +139,11 @@ async def login(
         )
         # Commit on success
         await session.commit()
+
+        # Set cookies only for full token pairs (not MFA challenges)
+        if isinstance(result, TokenPair):
+            _set_auth_cookies(response, result)
+
         return result
     except HTTPException as exc:
         if exc.status_code == 401:
@@ -108,26 +162,44 @@ async def login(
     summary="Rotate a refresh token",
     description=(
         "Validates the refresh token, revokes it and emits a new access+refresh pair. "
-        "Replaying a revoked token triggers family invalidation."
+        "The refresh token is read from the HttpOnly cookie if present; falls back to "
+        "the request body for API clients. Replaying a revoked token triggers family invalidation."
     ),
 )
 async def refresh(
-    body: RefreshRequest,
+    request: Request,
+    response: Response,
+    body: RefreshRequest | None = None,
     session: AsyncSession = Depends(get_db),
 ) -> TokenPair:
     """Rotate the refresh token.
+
+    Token source priority:
+      1. HttpOnly cookie refresh_token (browser clients)
+      2. Request body refresh_token (API clients / tests)
 
     IMPORTANT: We commit before raising on replay so family invalidation is persisted.
     Without committing, the family revocation would be rolled back by the session cleanup.
     """
     from fastapi import HTTPException
 
+    # Resolve the refresh token: cookie first, body fallback
+    refresh_token_str = request.cookies.get("refresh_token")
+    if not refresh_token_str:
+        if body is None or not body.refresh_token:
+            raise HTTPException(status_code=401, detail="Refresh token required")
+        refresh_token_str = body.refresh_token
+
     try:
         result = await auth_service.refresh(
-            refresh_token_str=body.refresh_token,
+            refresh_token_str=refresh_token_str,
             session=session,
         )
         await session.commit()
+
+        # Update cookies with the new token pair
+        _set_auth_cookies(response, result)
+
         return result
     except HTTPException as exc:
         # Commit any pending writes (e.g., family invalidation revocations)
@@ -148,19 +220,40 @@ async def refresh(
     "/logout",
     response_model=MessageResponse,
     summary="Revoke the current session's refresh token",
-    description="Requires a valid access token. Revokes the provided refresh token.",
+    description=(
+        "Requires a valid access token. Revokes the provided refresh token. "
+        "Also clears the HttpOnly auth cookies for browser clients."
+    ),
 )
 async def logout(
-    body: LogoutRequest,
+    request: Request,
+    response: Response,
+    body: LogoutRequest | None = None,
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> MessageResponse:
-    """Revoke the refresh token for the current session."""
+    """Revoke the refresh token for the current session and clear auth cookies.
+
+    Token source priority:
+      1. HttpOnly cookie refresh_token (browser clients)
+      2. Request body refresh_token (API clients / tests)
+    """
+    # Resolve the refresh token: cookie first, body fallback
+    refresh_token_str = request.cookies.get("refresh_token")
+    if not refresh_token_str:
+        if body is None or not body.refresh_token:
+            raise HTTPException(status_code=422, detail="Refresh token required")
+        refresh_token_str = body.refresh_token
+
     result = await auth_service.logout(
-        refresh_token_str=body.refresh_token,
+        refresh_token_str=refresh_token_str,
         session=session,
     )
     await session.commit()
+
+    # Clear auth cookies for browser clients
+    _clear_auth_cookies(response)
+
     return result
 
 
@@ -222,20 +315,25 @@ async def enroll_2fa(
     summary="Complete MFA verification and get session",
     description=(
         "Verifies the mfa_token (from /login) + TOTP code. "
-        "Emits access+refresh pair on success."
+        "Emits access+refresh pair on success and sets HttpOnly cookies."
     ),
 )
 async def verify_2fa(
+    response: Response,
     body: Verify2FARequest,
     session: AsyncSession = Depends(get_db),
 ) -> TokenPair:
-    """Verify the MFA challenge and emit a real session."""
+    """Verify the MFA challenge and emit a real session with HttpOnly cookies."""
     result = await auth_service.verify_2fa(
         mfa_token_str=body.mfa_token,
         totp_code=body.totp_code,
         session=session,
     )
     await session.commit()
+
+    # Set cookies for browser clients completing 2FA flow
+    _set_auth_cookies(response, result)
+
     return result
 
 
@@ -326,16 +424,20 @@ async def finalizar_impersonacion(
     If no impersonation is active, returns a clean token without any audit entry
     (no-op behavior as per spec).
     """
-    from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
     from app.core.security import decode_token as _decode
 
-    # Read impersonated_id from the current token (if any)
+    # Read impersonated_id from the current token (if any).
+    # Token source: cookie first (browser clients), then Authorization: Bearer header.
     impersonado_id_for_audit: uuid.UUID | None = None
-    auth_header = request.headers.get("authorization", "")
-    if auth_header.lower().startswith("bearer "):
-        raw_token = auth_header[7:]
+    raw_token_for_claims: str | None = request.cookies.get("access_token")
+    if not raw_token_for_claims:
+        auth_header = request.headers.get("authorization", "")
+        if auth_header.lower().startswith("bearer "):
+            raw_token_for_claims = auth_header[7:]
+
+    if raw_token_for_claims:
         try:
-            claims = _decode(raw_token)
+            claims = _decode(raw_token_for_claims)
             impersonated_id_str = claims.get("impersonated_id")
             if impersonated_id_str:
                 impersonado_id_for_audit = uuid.UUID(impersonated_id_str)

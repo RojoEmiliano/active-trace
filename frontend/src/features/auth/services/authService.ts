@@ -52,10 +52,16 @@ export async function refreshToken(currentRefreshToken: string): Promise<TokenPa
 // Logout
 // ---------------------------------------------------------------------------
 
-export async function logoutSession(currentRefreshToken: string): Promise<void> {
-  await apiClient.post("/api/auth/logout", {
-    refresh_token: currentRefreshToken,
-  });
+/**
+ * Call POST /api/auth/logout.
+ *
+ * ADR-004: the backend reads the refresh token from the HttpOnly cookie.
+ * No body is sent — the browser sends the cookie automatically.
+ * The `currentRefreshToken` parameter is accepted for backward compatibility
+ * but is ignored.
+ */
+export async function logoutSession(_currentRefreshToken?: string): Promise<void> {
+  await apiClient.post("/api/auth/logout", null);
 }
 
 // ---------------------------------------------------------------------------

@@ -94,10 +94,5 @@ class Materia(
         comment="Estado de negocio: Activa o Inactiva",
     )
 
-    def __init__(self, **kwargs):
-        """Asegurar defaults Python en la construcción del objeto."""
-        kwargs.setdefault("estado", MateriaEstado.activa)
-        super().__init__(**kwargs)
-
     def __repr__(self) -> str:
         return f"<Materia id={self.id} codigo={self.codigo!r} estado={self.estado}>"

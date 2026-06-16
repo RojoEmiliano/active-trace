@@ -54,10 +54,10 @@ export function ColoquiosAlumnoPage() {
           setFechahora("");
         },
         onError: (err: unknown) => {
-          const detail =
-            (err as { response?: { data?: { detail?: string } } })?.response
-              ?.data?.detail;
-          if (detail?.includes("409") || detail?.toLowerCase().includes("activa")) {
+          const axiosErr = err as { response?: { status?: number; data?: { detail?: string } } };
+          const status = axiosErr?.response?.status;
+          const detail = axiosErr?.response?.data?.detail;
+          if (status === 409 || detail?.toLowerCase().includes("activa")) {
             setFormError("Ya tenés una reserva activa.");
           } else {
             setFormError(detail ?? "Error al reservar el turno.");

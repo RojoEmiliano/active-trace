@@ -4,15 +4,18 @@
  * Manages: user profile, permissions, isAuthenticated flag.
  * Exposes: login(), logout(), completeMfa(), setTokens() via SessionContext.
  *
- * Token storage: sessionStorage (survives F5, cleared on tab close).
- * On mount, rehidrates the user profile from the token if one exists in sessionStorage.
+ * ADR-004 (jwt-storage-y-csrf): tokens are stored in HttpOnly cookies set by the
+ * backend — not accessible from JavaScript. Session hydration on mount is done via
+ * GET /api/auth/me: if the browser has a valid access_token cookie, the request
+ * succeeds and the user profile is loaded; otherwise isAuthenticated stays false.
+ *
+ * setTokens() is kept in the context interface for backward compatibility but is
+ * a no-op — the backend sets cookies via Set-Cookie headers automatically.
  */
 import { useState, useCallback, useEffect, type ReactNode } from "react";
 import {
   setTokens as _setTokens,
   clearTokens,
-  getAccessToken,
-  getRefreshToken,
 } from "@/shared/services/api";
 import { loginWithPassword, logoutSession, verifyMfa } from "../services/authService";
 import { getCurrentUser } from "../services/userService";
@@ -30,19 +33,22 @@ export function SessionProvider({ children }: Props) {
   const permissions = user?.permissions ?? [];
   const isAuthenticated = user !== null;
 
-  // Rehidrate session on mount if sessionStorage has a valid token
+  // Hydrate session on mount by calling GET /api/auth/me.
+  // If the browser has a valid access_token cookie, the request succeeds and
+  // the user profile is loaded. If not (no cookie, expired, or invalid), the
+  // request returns 401 and isAuthenticated stays false.
+  // No token is read from JavaScript storage — cookies are HttpOnly.
   useEffect(() => {
-    const token = getAccessToken();
-    if (!token) {
-      setIsLoading(false);
-      return;
-    }
     getCurrentUser()
       .then(setUser)
-      .catch(() => clearTokens())
+      .catch(() => {
+        // 401 or network error — no active session, stay unauthenticated
+        setUser(null);
+      })
       .finally(() => setIsLoading(false));
   }, []);
 
+  // setTokens is a no-op kept for interface compatibility (ADR-004).
   const setTokens = useCallback(
     (accessToken: string, refreshToken?: string) => {
       _setTokens(accessToken, refreshToken);
@@ -60,9 +66,8 @@ export function SessionProvider({ children }: Props) {
           return { success: false, mfaRequired: true, mfaToken: result.mfa_token };
         }
 
-        const pair = result as { access_token: string; refresh_token: string };
-        _setTokens(pair.access_token, pair.refresh_token);
-
+        // Backend has set HttpOnly cookies via Set-Cookie headers.
+        // Load the user profile via /api/auth/me (cookie is sent automatically).
         const profile = await getCurrentUser();
         setUser(profile);
 
@@ -78,9 +83,10 @@ export function SessionProvider({ children }: Props) {
     async (mfaToken: string, totpCode: string): Promise<void> => {
       setIsLoading(true);
       try {
-        const pair = await verifyMfa(mfaToken, totpCode);
-        _setTokens(pair.access_token, pair.refresh_token);
+        // verifyMfa calls /api/auth/2fa/verify — backend sets HttpOnly cookies.
+        await verifyMfa(mfaToken, totpCode);
 
+        // Load the user profile via /api/auth/me (cookie is sent automatically).
         const profile = await getCurrentUser();
         setUser(profile);
       } finally {
@@ -91,16 +97,14 @@ export function SessionProvider({ children }: Props) {
   );
 
   const logout = useCallback(async (): Promise<void> => {
-    const rt = getRefreshToken();
-    if (rt) {
-      // Best-effort — ignore network errors (spec: logout must work even if request fails)
-      try {
-        await logoutSession(rt);
-      } catch {
-        // ignore
-      }
+    // Call /api/auth/logout — backend clears the HttpOnly cookies via Set-Cookie.
+    // Best-effort: ignore network errors (spec: logout must work even if request fails).
+    try {
+      await logoutSession();
+    } catch {
+      // ignore
     }
-    clearTokens();
+    clearTokens(); // no-op, but signals intent at call sites
     setUser(null);
   }, []);
 

@@ -1,41 +1,47 @@
 /**
- * shared/services/api.ts — Centralised Axios client with JWT auth + transparent refresh.
+ * shared/services/api.ts — Centralised Axios client with HttpOnly cookie auth.
  *
- * Design decisions (D-01, D-02 from design.md):
- *   - Tokens stored ONLY in memory (module variables) — NOT in localStorage/sessionStorage.
- *   - Request interceptor attaches Authorization: Bearer <token> when session is active.
- *   - Response interceptor catches 401, calls /api/auth/refresh, retries original request.
+ * ADR-004 (jwt-storage-y-csrf): tokens are stored in HttpOnly cookies set by the
+ * backend. The browser sends them automatically on every request — no manual token
+ * management needed in JavaScript.
+ *
+ * Key changes from the sessionStorage implementation:
+ *   - withCredentials: true → browser sends cookies automatically.
+ *   - Request interceptor removed (no token to read/attach manually).
+ *   - Response interceptor calls /api/auth/refresh; the browser sends the
+ *     refresh_token cookie automatically and receives new cookies in the response.
+ *   - setTokens / clearTokens → no-ops (kept to avoid breaking call sites during
+ *     transition; callers that still invoke them are harmless).
+ *   - getAccessToken / getRefreshToken → always return null (tokens are in HttpOnly
+ *     cookies, not accessible from JS by design).
  *   - Concurrent 401s share a single refreshPromise to avoid multiple refresh calls.
- *   - If refresh fails → clear tokens + redirect to /login.
  */
 import axios, { type InternalAxiosRequestConfig } from "axios";
 
 // ---------------------------------------------------------------------------
-// sessionStorage token store — survives F5 within the same tab, cleared on close.
-// Upgrade from pure in-memory (D-01) for development convenience.
+// No-op token store — tokens live in HttpOnly cookies set by the backend.
+// These functions are kept as exports so existing call sites compile without
+// changes during the migration. They have no effect on cookie storage.
 // ---------------------------------------------------------------------------
 
-const KEY_ACCESS = "at";
-const KEY_REFRESH = "rt";
-
-export function setTokens(accessToken: string, refreshToken?: string): void {
-  sessionStorage.setItem(KEY_ACCESS, accessToken);
-  if (refreshToken !== undefined) {
-    sessionStorage.setItem(KEY_REFRESH, refreshToken);
-  }
+/** @deprecated Tokens are stored in HttpOnly cookies. This is a no-op. */
+export function setTokens(_accessToken: string, _refreshToken?: string): void {
+  // no-op: cookies are set by the backend via Set-Cookie headers
 }
 
+/** @deprecated Tokens are stored in HttpOnly cookies. This is a no-op. */
 export function clearTokens(): void {
-  sessionStorage.removeItem(KEY_ACCESS);
-  sessionStorage.removeItem(KEY_REFRESH);
+  // no-op: cookies are cleared by calling POST /api/auth/logout
 }
 
+/** @deprecated Tokens are in HttpOnly cookies — not accessible from JS. Always returns null. */
 export function getAccessToken(): string | null {
-  return sessionStorage.getItem(KEY_ACCESS);
+  return null;
 }
 
+/** @deprecated Tokens are in HttpOnly cookies — not accessible from JS. Always returns null. */
 export function getRefreshToken(): string | null {
-  return sessionStorage.getItem(KEY_REFRESH);
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -47,18 +53,8 @@ const baseURL: string = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8
 export const apiClient = axios.create({
   baseURL,
   headers: { "Content-Type": "application/json" },
-});
-
-// ---------------------------------------------------------------------------
-// Request interceptor: attach Authorization header when session is active
-// ---------------------------------------------------------------------------
-
-apiClient.interceptors.request.use((config) => {
-  const token = getAccessToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
+  // CRITICAL: send HttpOnly cookies on every request (ADR-004 Opción C)
+  withCredentials: true,
 });
 
 // ---------------------------------------------------------------------------
@@ -66,7 +62,7 @@ apiClient.interceptors.request.use((config) => {
 // ---------------------------------------------------------------------------
 
 // Shared promise so concurrent 401s trigger only ONE refresh call.
-let refreshPromise: Promise<string> | null = null;
+let refreshPromise: Promise<void> | null = null;
 
 interface RetryConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -87,15 +83,6 @@ apiClient.interceptors.response.use(
     if (status === 401 && config && !config._retry) {
       config._retry = true;
 
-      if (!getRefreshToken()) {
-        // No refresh token — force logout
-        clearTokens();
-        if (typeof window !== "undefined" && !import.meta.env.VITEST) {
-          window.location.href = "/login";
-        }
-        return Promise.reject(error);
-      }
-
       try {
         if (!refreshPromise) {
           refreshPromise = _doRefresh().finally(() => {
@@ -103,12 +90,20 @@ apiClient.interceptors.response.use(
           });
         }
 
-        const newAccessToken = await refreshPromise;
-        config.headers.Authorization = `Bearer ${newAccessToken}`;
+        // Wait for the refresh to complete (new cookies set by backend response)
+        await refreshPromise;
+
+        // Retry the original request — the browser now sends the new access_token cookie
         return apiClient(config);
       } catch {
-        clearTokens();
-        if (typeof window !== "undefined" && !import.meta.env.VITEST) {
+        // Refresh failed — redirect to login, but only if not already there.
+        // Guarding against /login prevents an infinite reload loop when the
+        // SessionProvider hydrates on mount and has no active session yet.
+        if (
+          typeof window !== "undefined" &&
+          !import.meta.env.VITEST &&
+          window.location.pathname !== "/login"
+        ) {
           window.location.href = "/login";
         }
         return Promise.reject(error);
@@ -123,19 +118,16 @@ apiClient.interceptors.response.use(
 // Internal refresh helper
 // ---------------------------------------------------------------------------
 
-async function _doRefresh(): Promise<string> {
-  const currentRefreshToken = getRefreshToken();
-  if (!currentRefreshToken) {
-    throw new Error("No refresh token available");
-  }
-
-  // Use a plain axios call (NOT apiClient) to avoid interceptor loops
-  const response = await axios.post<{ access_token: string; refresh_token: string }>(
+async function _doRefresh(): Promise<void> {
+  // Use a plain axios call (NOT apiClient) to avoid interceptor loops.
+  // withCredentials: true is essential — the browser must send the refresh_token
+  // cookie and receive the new Set-Cookie headers in the response.
+  // No body is sent: the backend reads the refresh token from the HttpOnly cookie.
+  await axios.post(
     `${baseURL}/api/auth/refresh`,
-    { refresh_token: currentRefreshToken }
+    null,
+    { withCredentials: true }
   );
-
-  const { access_token, refresh_token } = response.data;
-  setTokens(access_token, refresh_token);
-  return access_token;
+  // No tokens to read from the response body — the backend sets new cookies
+  // via Set-Cookie headers, which the browser handles automatically.
 }
