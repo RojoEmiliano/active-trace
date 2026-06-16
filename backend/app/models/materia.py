@@ -75,6 +75,12 @@ class Materia(
         nullable=False,
         comment="Nombre completo de la materia",
     )
+    categoria: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        comment="Categoría de la materia para cálculo de plus salarial (RN-33). "
+                "Libre texto; el tenant es responsable de alinear con salario_plus.grupo.",
+    )
     estado: Mapped[MateriaEstado] = mapped_column(
         Enum(
             MateriaEstado,

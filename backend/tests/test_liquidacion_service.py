@@ -124,19 +124,29 @@ async def _make_usuario(session, tenant_id, facturador=False):
     return u
 
 
-async def _make_asignacion(session, tenant_id, usuario_id, rol_id, cohorte_id, comisiones=None):
+async def _make_asignacion(session, tenant_id, usuario_id, rol_id, cohorte_id, comisiones=None, materia_id=None):
     from app.models.asignacion import Asignacion
     a = Asignacion(
         tenant_id=tenant_id,
         usuario_id=usuario_id,
         rol_id=rol_id,
         cohorte_id=cohorte_id,
+        materia_id=materia_id,
         comisiones=comisiones or ["C1"],
         desde=date(2025, 1, 1),
     )
     session.add(a)
     await session.flush()
     return a
+
+
+async def _make_materia(session, tenant_id, codigo, nombre, categoria=None):
+    from app.models.materia import Materia
+
+    m = Materia(tenant_id=tenant_id, codigo=codigo, nombre=nombre, categoria=categoria)
+    session.add(m)
+    await session.flush()
+    return m
 
 
 async def _make_salario_base(session, tenant_id, rol, monto):
@@ -268,3 +278,76 @@ class TestCalcularPeriodo:
 
         assert len(results) == 1
         assert results[0].excluido_por_factura is True
+
+    # ------------------------------------------------------------------
+    # C-37: RN-33 — plus por categoría de materia
+    # ------------------------------------------------------------------
+
+    @pytest.mark.asyncio
+    async def test_calcular_periodo_calcula_plus_por_categoria(self, db_session):
+        """RED: plus se calcula por categoría de materia, no total de comisiones."""
+        from app.schemas.liquidacion import CalcularPeriodoRequest
+        from app.services.liquidacion_service import LiquidacionService
+
+        tenant = await _make_tenant(db_session)
+        carrera = await _make_carrera(db_session, tenant.id)
+        cohorte = await _make_cohorte(db_session, tenant.id, carrera.id)
+        rol = await _make_rol(db_session, tenant.id, "PROFESOR")
+        actor = await _make_usuario(db_session, tenant.id)
+        docente = await _make_usuario(db_session, tenant.id)
+
+        # Dos materias de categorías distintas
+        mat_a = await _make_materia(db_session, tenant.id, "PROG_I", "Programación I", categoria="A")
+        mat_b = await _make_materia(db_session, tenant.id, "PROG_II", "Programación II", categoria="B")
+
+        # Una asignación por materia, cada una con 1 comisión
+        await _make_asignacion(db_session, tenant.id, docente.id, rol.id, cohorte.id,
+                               comisiones=["C1"], materia_id=mat_a.id)
+        await _make_asignacion(db_session, tenant.id, docente.id, rol.id, cohorte.id,
+                               comisiones=["C2"], materia_id=mat_b.id)
+
+        await _make_salario_base(db_session, tenant.id, "PROFESOR", 10000)
+        # Plus para grupo "A" y grupo "B"
+        await _make_salario_plus(db_session, tenant.id, "A", "PROFESOR", 2000)
+        await _make_salario_plus(db_session, tenant.id, "B", "PROFESOR", 3000)
+
+        service = LiquidacionService(db_session, tenant.id)
+        req = CalcularPeriodoRequest(cohorte_id=cohorte.id, periodo="2025-07")
+        results = await service.calcular_periodo(actor_id=actor.id, req=req)
+
+        assert len(results) == 1
+        liq = results[0]
+        # base=10000, plus: A(2000×1) + B(3000×1) = 5000, total=15000
+        assert liq.monto_base == Decimal("10000")
+        assert liq.monto_plus == Decimal("5000")
+        assert liq.total == Decimal("15000")
+
+    @pytest.mark.asyncio
+    async def test_calcular_periodo_materia_sin_categoria_usa_fallback(self, db_session):
+        """RED: materia sin categoria (NULL) no lanza excepción, fallback."""
+        from app.schemas.liquidacion import CalcularPeriodoRequest
+        from app.services.liquidacion_service import LiquidacionService
+
+        tenant = await _make_tenant(db_session)
+        carrera = await _make_carrera(db_session, tenant.id)
+        cohorte = await _make_cohorte(db_session, tenant.id, carrera.id)
+        rol = await _make_rol(db_session, tenant.id, "PROFESOR")
+        actor = await _make_usuario(db_session, tenant.id)
+        docente = await _make_usuario(db_session, tenant.id)
+
+        # Materia SIN categoría (categoria=None por defecto)
+        mat = await _make_materia(db_session, tenant.id, "MATE_I", "Matemáticas I", categoria=None)
+        await _make_asignacion(db_session, tenant.id, docente.id, rol.id, cohorte.id,
+                               comisiones=["C1"], materia_id=mat.id)
+
+        await _make_salario_base(db_session, tenant.id, "PROFESOR", 10000)
+        # Plus con grupo "sin_categoria" para cubrir el fallback de materias sin categoría
+        await _make_salario_plus(db_session, tenant.id, "sin_categoria", "PROFESOR", 2000)
+
+        service = LiquidacionService(db_session, tenant.id)
+        req = CalcularPeriodoRequest(cohorte_id=cohorte.id, periodo="2025-07")
+        results = await service.calcular_periodo(actor_id=actor.id, req=req)
+
+        assert len(results) == 1
+        # No explota — fallback a "sin_categoria", plus con grupo=None se aplica
+        assert results[0].monto_plus > Decimal("0")

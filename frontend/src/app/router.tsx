@@ -60,6 +60,13 @@ const InboxPage = lazy(() =>
   }))
 );
 
+// Coloquios alumno module
+const ColoquiosAlumnoPage = lazy(() =>
+  import("@/features/coloquios/pages/ColoquiosAlumnoPage").then((m) => ({
+    default: m.ColoquiosAlumnoPage,
+  }))
+);
+
 // Coordinacion module
 const MisEquiposPage = lazy(() =>
   import("@/features/coordinacion/equipos/pages/MisEquiposPage").then((m) => ({
@@ -199,6 +206,16 @@ const ConfigUmbralPage = lazy(() =>
     default: m.ConfigUmbralPage,
   }))
 );
+const RankingPage = lazy(() =>
+  import("@/features/comision/pages/RankingPage").then((m) => ({
+    default: m.RankingPage,
+  }))
+);
+const NotasFinalesPage = lazy(() =>
+  import("@/features/comision/pages/NotasFinalesPage").then((m) => ({
+    default: m.NotasFinalesPage,
+  }))
+);
 
 // ---------------------------------------------------------------------------
 // Route fallback
@@ -295,6 +312,17 @@ const routes: RouteObject[] = [
           <Suspense fallback={<PageFallback />}>
             <InboxPage />
           </Suspense>
+        ),
+      },
+      // Coloquios del alumno
+      {
+        path: "/mis-coloquios",
+        element: (
+          <RequireAuth permission="coloquios:reservar">
+            <Suspense fallback={<PageFallback />}>
+              <ColoquiosAlumnoPage />
+            </Suspense>
+          </RequireAuth>
         ),
       },
       // Mis Equipos (vista docente)
@@ -559,6 +587,26 @@ const routes: RouteObject[] = [
           <RequireAuth permission="calificaciones:importar">
             <Suspense fallback={<PageFallback />}>
               <ConfigUmbralPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/comision/:cohorteId/:materiaId/ranking",
+        element: (
+          <RequireAuth permission="atrasados:ver">
+            <Suspense fallback={<PageFallback />}>
+              <RankingPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/comision/:cohorteId/:materiaId/notas-finales",
+        element: (
+          <RequireAuth permission="atrasados:ver">
+            <Suspense fallback={<PageFallback />}>
+              <NotasFinalesPage />
             </Suspense>
           </RequireAuth>
         ),
