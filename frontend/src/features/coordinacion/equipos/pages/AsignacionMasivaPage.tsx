@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { asignacionMasivaFormSchema, type AsignacionMasivaForm } from "../types";
 import { useMasivaAsignacion } from "../hooks/useEquipos";
 import { useUsuariosAdmin } from "@/shared/hooks";
+import { BackToEquipos } from "../components/BackToEquipos";
 
 export function AsignacionMasivaPage() {
   const navigate = useNavigate();
@@ -50,6 +51,7 @@ export function AsignacionMasivaPage() {
 
   return (
     <div className="max-w-lg">
+      <BackToEquipos />
       <h1 className="text-xl font-bold text-neutral-800 mb-6">
         Asignación masiva
       </h1>

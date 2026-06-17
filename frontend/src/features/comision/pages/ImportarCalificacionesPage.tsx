@@ -15,6 +15,7 @@
  */
 import { useState } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
+import { BackToHub } from "../components/BackToHub";
 import { FileUploadZone } from "../components/FileUploadZone";
 import { ActividadSelector } from "../components/ActividadSelector";
 import { useImportarCalificaciones } from "../hooks/useImportarCalificaciones";
@@ -73,6 +74,7 @@ export function ImportarCalificacionesPage() {
 
   return (
     <div className="max-w-2xl">
+      <BackToHub />
       <h1 className="text-xl font-bold text-neutral-800 mb-1">
         Importar Calificaciones
       </h1>

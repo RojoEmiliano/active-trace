@@ -181,6 +181,11 @@ const PadronImportPage = lazy(() =>
 );
 
 // Comision module
+const ComisionHubPage = lazy(() =>
+  import("@/features/comision/pages/ComisionHubPage").then((m) => ({
+    default: m.ComisionHubPage,
+  }))
+);
 const ImportarCalificacionesPage = lazy(() =>
   import("@/features/comision/pages/ImportarCalificacionesPage").then((m) => ({
     default: m.ImportarCalificacionesPage,
@@ -540,6 +545,17 @@ const routes: RouteObject[] = [
           </RequireAuth>
         ),
       },
+      // Comision hub
+      {
+        path: "/comision",
+        element: (
+          <RequireAuth permission="atrasados:ver">
+            <Suspense fallback={<PageFallback />}>
+              <ComisionHubPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
       // Comision routes
       {
         path: "/comision/:materiaId/importar",
@@ -552,7 +568,7 @@ const routes: RouteObject[] = [
         ),
       },
       {
-        path: "/comision/:materiaId/atrasados",
+        path: "/comision/:cohorteId/:materiaId/atrasados",
         element: (
           <RequireAuth permission="atrasados:ver">
             <Suspense fallback={<PageFallback />}>
@@ -572,7 +588,7 @@ const routes: RouteObject[] = [
         ),
       },
       {
-        path: "/comision/:materiaId/monitor",
+        path: "/comision/:cohorteId/:materiaId/monitor",
         element: (
           <RequireAuth permission="atrasados:ver">
             <Suspense fallback={<PageFallback />}>

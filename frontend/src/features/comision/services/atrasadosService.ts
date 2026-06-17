@@ -11,13 +11,10 @@ const atrasadosResponseSchema = z.array(alumnoAtrasadoSchema);
 
 export async function fetchAtrasados(
   materiaId: string,
-  cohorteId?: string
+  cohorteId: string
 ): Promise<AlumnoAtrasado[]> {
-  const params: Record<string, string> = { materia_id: materiaId };
-  if (cohorteId) params.cohorte_id = cohorteId;
-
   const { data } = await apiClient.get<unknown>("/api/v1/analisis/atrasados", {
-    params,
+    params: { materia_id: materiaId, cohorte_id: cohorteId },
   });
 
   return atrasadosResponseSchema.parse(data);

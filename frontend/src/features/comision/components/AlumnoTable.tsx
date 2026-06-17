@@ -24,7 +24,7 @@ export function AlumnoTable({ alumnos, selectedIds, onSelectionChange }: Props) 
     if (selectedIds.length === alumnos.length) {
       onSelectionChange([]);
     } else {
-      onSelectionChange(alumnos.map((a) => a.alumno_id));
+      onSelectionChange(alumnos.map((a) => a.entrada_padron_id));
     }
   }
 
@@ -56,45 +56,47 @@ export function AlumnoTable({ alumnos, selectedIds, onSelectionChange }: Props) 
               Alumno
             </th>
             <th className="px-3 py-2 text-left font-medium text-neutral-700">
-              Email
+              Motivo
             </th>
             <th className="px-3 py-2 text-right font-medium text-neutral-700">
-              Entregas faltantes
+              Faltantes
             </th>
             <th className="px-3 py-2 text-right font-medium text-neutral-700">
-              Promedio
+              Insuficientes
             </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-neutral-100">
           {alumnos.map((alumno) => (
             <tr
-              key={alumno.alumno_id}
+              key={alumno.entrada_padron_id}
               className="hover:bg-neutral-50 cursor-pointer"
-              onClick={() => toggleRow(alumno.alumno_id)}
+              onClick={() => toggleRow(alumno.entrada_padron_id)}
             >
               <td className="px-3 py-2">
                 <input
                   type="checkbox"
-                  checked={selectedIds.includes(alumno.alumno_id)}
-                  onChange={() => toggleRow(alumno.alumno_id)}
+                  checked={selectedIds.includes(alumno.entrada_padron_id)}
+                  onChange={() => toggleRow(alumno.entrada_padron_id)}
                   onClick={(e) => e.stopPropagation()}
                   aria-label={`Seleccionar ${alumno.nombre}`}
                 />
               </td>
               <td className="px-3 py-2 font-medium text-neutral-800">
-                {alumno.nombre}
+                {alumno.apellidos}, {alumno.nombre}
               </td>
-              <td className="px-3 py-2 text-neutral-500">{alumno.email}</td>
+              <td className="px-3 py-2 text-neutral-500">
+                {alumno.motivo.replace(/_/g, " ")}
+              </td>
               <td className="px-3 py-2 text-right">
                 <span className="font-semibold text-red-600">
-                  {alumno.entregas_faltantes}
+                  {alumno.actividades_faltantes.length}
                 </span>
               </td>
-              <td className="px-3 py-2 text-right text-neutral-600">
-                {alumno.calificacion_promedio !== null
-                  ? `${alumno.calificacion_promedio.toFixed(1)}%`
-                  : "—"}
+              <td className="px-3 py-2 text-right">
+                <span className="font-semibold text-orange-500">
+                  {alumno.actividades_insuficientes.length}
+                </span>
               </td>
             </tr>
           ))}

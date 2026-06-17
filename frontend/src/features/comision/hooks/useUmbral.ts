@@ -1,29 +1,36 @@
 /**
  * features/comision/hooks/useUmbral.ts
  *
- * TanStack Query hooks for umbral materia: get and patch.
+ * TanStack Query hooks for umbral materia: get and save.
+ * Acepta asignacionId (no materiaId) porque el backend filtra por asignacion.
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { fetchUmbral, patchUmbral } from "../services/umbralService";
+import { fetchUmbral, saveUmbral } from "../services/umbralService";
+import type { UmbralMateria } from "../types";
 
-export function useUmbral(materiaId: string) {
+export function useUmbral(asignacionId: string | null) {
   return useQuery({
-    queryKey: ["umbral", materiaId],
-    queryFn: () => fetchUmbral(materiaId),
-    enabled: !!materiaId,
+    queryKey: ["umbral", asignacionId],
+    queryFn: () => fetchUmbral(asignacionId!),
+    enabled: !!asignacionId,
   });
 }
 
-export function usePatchUmbral(materiaId: string) {
+export function useSaveUmbral(asignacionId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: {
-      porcentaje: number;
-      ventana_dias: number | null;
-    }) => patchUmbral(materiaId, payload),
+    mutationFn: ({
+      current,
+      materiaId,
+      payload,
+    }: {
+      current: UmbralMateria;
+      materiaId: string;
+      payload: { umbral_pct: number; valores_aprobatorios: string[] };
+    }) => saveUmbral(current, materiaId, payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["umbral", materiaId] });
+      void queryClient.invalidateQueries({ queryKey: ["umbral", asignacionId] });
     },
   });
 }

@@ -1,16 +1,19 @@
 /**
  * features/comision/services/metricasService.ts
  *
- * GET /api/v1/metricas/docente?materia_id=
+ * GET /api/v1/monitores/seguimiento?materia_id=&cohorte_id=
  */
 import { apiClient } from "@/shared/services/api";
-import { metricasDocenteSchema, type MetricasDocente } from "../types";
+import type { MonitorEntry } from "../types";
 
-export async function fetchMetricasDocente(
-  materiaId: string
-): Promise<MetricasDocente> {
-  const { data } = await apiClient.get<unknown>("/api/v1/metricas/docente", {
-    params: { materia_id: materiaId },
+export async function fetchMonitorSeguimiento(
+  materiaId: string,
+  cohorteId?: string
+): Promise<MonitorEntry[]> {
+  const params: Record<string, string> = { materia_id: materiaId };
+  if (cohorteId) params.cohorte_id = cohorteId;
+  const { data } = await apiClient.get<MonitorEntry[]>("/api/v1/monitores/seguimiento", {
+    params,
   });
-  return metricasDocenteSchema.parse(data);
+  return data;
 }

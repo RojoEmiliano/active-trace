@@ -9,6 +9,7 @@
  */
 import { useState } from "react";
 import { useParams } from "react-router-dom";
+import { BackToHub } from "../components/BackToHub";
 import { useNotasFinales } from "../hooks/useAnalisis";
 import { getNotasFinalesCSV } from "../services/analisisService";
 
@@ -46,6 +47,7 @@ export function NotasFinalesPage() {
 
   return (
     <div>
+      <BackToHub />
       <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-xl font-bold text-neutral-800">

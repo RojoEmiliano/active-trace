@@ -12,6 +12,25 @@ import {
   getUsuarios,
   type UsuarioFiltros,
 } from "@/features/admin/services/usuarioAdminService";
+import { apiClient } from "@/shared/services/api";
+
+export interface AsignacionMe {
+  id: string;
+  usuario_id: string;
+  rol_id: string;
+  materia_id: string | null;
+  carrera_id: string | null;
+  cohorte_id: string | null;
+  comisiones: string[];
+  desde: string;
+  hasta: string | null;
+  estado_vigencia: string;
+}
+
+async function getMisAsignaciones(): Promise<AsignacionMe[]> {
+  const { data } = await apiClient.get<AsignacionMe[]>("/api/v1/asignaciones/me");
+  return data;
+}
 
 export function useMaterias() {
   return useQuery({ queryKey: ["admin", "materias"], queryFn: getMaterias });
@@ -29,5 +48,12 @@ export function useUsuariosAdmin(params?: UsuarioFiltros, enabled = true) {
     queryKey: ["admin", "usuarios", params],
     queryFn: () => getUsuarios(params),
     enabled,
+  });
+}
+
+export function useMisAsignaciones() {
+  return useQuery({
+    queryKey: ["asignaciones", "me"],
+    queryFn: getMisAsignaciones,
   });
 }

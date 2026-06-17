@@ -93,20 +93,20 @@ export const handlers = [
   http.get(`${BASE_URL}/api/v1/analisis/atrasados`, () => {
     return HttpResponse.json([
       {
-        alumno_id: "a1",
-        nombre: "Ana García",
-        email: "ana@test.com",
-        cohorte_id: "2024-1",
-        entregas_faltantes: 3,
-        calificacion_promedio: 45.0,
+        entrada_padron_id: "ep1",
+        nombre: "Ana",
+        apellidos: "García",
+        motivo: "actividad_faltante",
+        actividades_faltantes: ["TP1", "TP2"],
+        actividades_insuficientes: ["Parcial 1"],
       },
       {
-        alumno_id: "a2",
-        nombre: "Bruno López",
-        email: "bruno@test.com",
-        cohorte_id: "2024-1",
-        entregas_faltantes: 1,
-        calificacion_promedio: null,
+        entrada_padron_id: "ep2",
+        nombre: "Bruno",
+        apellidos: "López",
+        motivo: "nota_insuficiente",
+        actividades_faltantes: ["TP3"],
+        actividades_insuficientes: [],
       },
     ]);
   }),
@@ -148,49 +148,69 @@ export const handlers = [
     return HttpResponse.json({ id: params["id"], estado: "Enviado" });
   }),
 
-  // GET /api/v1/umbral/:materiaId
-  http.get(`${BASE_URL}/api/v1/umbral/:materiaId`, () => {
+  // GET /api/v1/umbral/
+  http.get(`${BASE_URL}/api/v1/umbral/`, () => {
     return HttpResponse.json({
-      materia_id: "m1",
-      porcentaje: 60,
-      ventana_dias: 30,
+      id: "00000000-0000-0000-0000-000000000000",
+      asignacion_id: "asig1",
+      materia_id: "00000000-0000-0000-0000-000000000000",
+      umbral_pct: 60,
+      valores_aprobatorios: ["Satisfactorio", "Supera lo esperado"],
     });
   }),
 
-  // PATCH /api/v1/umbral/:materiaId
-  http.patch(`${BASE_URL}/api/v1/umbral/:materiaId`, async ({ request }) => {
-    const body = (await request.json()) as {
-      porcentaje: number;
-      ventana_dias: number | null;
-    };
+  // POST /api/v1/umbral/
+  http.post(`${BASE_URL}/api/v1/umbral/`, async ({ request }) => {
+    const body = (await request.json()) as Record<string, unknown>;
     return HttpResponse.json({
+      id: "umbral-1",
+      asignacion_id: body["asignacion_id"],
+      materia_id: body["materia_id"],
+      umbral_pct: body["umbral_pct"] ?? 60,
+      valores_aprobatorios: body["valores_aprobatorios"] ?? [],
+    }, { status: 201 });
+  }),
+
+  // PUT /api/v1/umbral/:umbralId
+  http.put(`${BASE_URL}/api/v1/umbral/:umbralId`, async ({ request, params }) => {
+    const body = (await request.json()) as Record<string, unknown>;
+    return HttpResponse.json({
+      id: params["umbralId"],
+      asignacion_id: "asig1",
       materia_id: "m1",
-      porcentaje: body.porcentaje,
-      ventana_dias: body.ventana_dias,
+      umbral_pct: body["umbral_pct"] ?? 60,
+      valores_aprobatorios: body["valores_aprobatorios"] ?? [],
     });
   }),
 
-  // GET /api/v1/metricas/docente
-  http.get(`${BASE_URL}/api/v1/metricas/docente`, () => {
-    return HttpResponse.json({
-      total_importaciones: 5,
-      total_comunicaciones_enviadas: 12,
-      ultima_importacion: "2025-06-01T09:00:00Z",
-      ultimas_calificaciones: [
-        {
-          alumno_nombre: "Ana García",
-          actividad: "TP1",
-          calificacion: 8,
-          fecha: "2025-05-31T10:00:00Z",
-        },
-        {
-          alumno_nombre: "Bruno López",
-          actividad: "Parcial 1",
-          calificacion: 5,
-          fecha: "2025-05-30T10:00:00Z",
-        },
-      ],
-    });
+  // GET /api/v1/monitores/seguimiento
+  http.get(`${BASE_URL}/api/v1/monitores/seguimiento`, () => {
+    return HttpResponse.json([
+      {
+        entrada_padron_id: "ep1",
+        nombre: "Ana",
+        apellidos: "García",
+        comision: "A",
+        materia_id: "m1",
+        total_actividades: 5,
+        aprobadas: 3,
+        reprobadas: 1,
+        sin_calificar: 1,
+        atrasado: true,
+      },
+      {
+        entrada_padron_id: "ep2",
+        nombre: "Bruno",
+        apellidos: "López",
+        comision: "A",
+        materia_id: "m1",
+        total_actividades: 5,
+        aprobadas: 5,
+        reprobadas: 0,
+        sin_calificar: 0,
+        atrasado: false,
+      },
+    ]);
   }),
 
   // ---------------------------------------------------------------------------

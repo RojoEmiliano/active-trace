@@ -2,25 +2,25 @@
  * features/comision/pages/TablaAtrasadosPage.tsx
  *
  * FL-02 paso 5: lista de alumnos con entregas faltantes / nota bajo umbral.
- * Filtro por cohorte via query param.
  *
- * Permiso requerido: analisis:ver (guard en router)
+ * Ruta: /comision/:cohorteId/:materiaId/atrasados
+ * Permiso requerido: atrasados:ver (guard en router)
  */
 import { useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import { BackToHub } from "../components/BackToHub";
 import { AlumnoTable } from "../components/AlumnoTable";
 import { useAtrasados } from "../hooks/useAtrasados";
 
 export function TablaAtrasadosPage() {
-  const { materiaId = "" } = useParams<{ materiaId: string }>();
+  const { cohorteId = "", materiaId = "" } = useParams<{
+    cohorteId: string;
+    materiaId: string;
+  }>();
   const navigate = useNavigate();
-  const [cohorteId, setCohorteId] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  const { data, isLoading, isError, refetch } = useAtrasados(
-    materiaId,
-    cohorteId || undefined
-  );
+  const { data, isLoading, isError, refetch } = useAtrasados(materiaId, cohorteId);
 
   function handleComunicar() {
     void navigate(`/comision/${materiaId}/comunicar`, {
@@ -30,6 +30,7 @@ export function TablaAtrasadosPage() {
 
   return (
     <div>
+      <BackToHub />
       <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-xl font-bold text-neutral-800">
@@ -40,22 +41,18 @@ export function TablaAtrasadosPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {cohorteId && materiaId && (
-            <>
-              <Link
-                to={`/comision/${cohorteId}/${materiaId}/ranking`}
-                className="px-3 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50"
-              >
-                Ranking
-              </Link>
-              <Link
-                to={`/comision/${cohorteId}/${materiaId}/notas-finales`}
-                className="px-3 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50"
-              >
-                Notas Finales
-              </Link>
-            </>
-          )}
+          <Link
+            to={`/comision/${cohorteId}/${materiaId}/ranking`}
+            className="px-3 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50"
+          >
+            Ranking
+          </Link>
+          <Link
+            to={`/comision/${cohorteId}/${materiaId}/notas-finales`}
+            className="px-3 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50"
+          >
+            Notas Finales
+          </Link>
           {selectedIds.length > 0 && (
             <button
               onClick={handleComunicar}
@@ -65,23 +62,6 @@ export function TablaAtrasadosPage() {
             </button>
           )}
         </div>
-      </div>
-
-      <div className="mb-4 flex items-center gap-3">
-        <label htmlFor="cohorte-filter" className="text-sm text-neutral-600">
-          Filtrar por cohorte:
-        </label>
-        <input
-          id="cohorte-filter"
-          type="text"
-          value={cohorteId}
-          onChange={(e) => {
-            setCohorteId(e.target.value);
-            setSelectedIds([]);
-          }}
-          placeholder="ID de cohorte..."
-          className="border border-neutral-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
       </div>
 
       {isLoading && (

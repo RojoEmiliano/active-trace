@@ -48,10 +48,28 @@ export const MENU_ITEMS: MenuItem[] = [
     requiredPermission: "padron:cargar",
   },
   {
+    label: "Mis Comisiones",
+    icon: "📚",
+    path: "/comision",
+    requiredPermission: "atrasados:ver",
+  },
+  {
     label: "Coordinación",
     icon: "🎓",
     path: "/coordinacion/equipos",
     requiredPermission: "equipos:asignar",
+  },
+  {
+    label: "Coloquios",
+    icon: "📋",
+    path: "/coordinacion/coloquios",
+    requiredPermission: "coloquios:gestionar",
+  },
+  {
+    label: "Monitor",
+    icon: "📡",
+    path: "/coordinacion/monitor",
+    requiredPermission: "atrasados:ver",
   },
   {
     label: "Liquidaciones",

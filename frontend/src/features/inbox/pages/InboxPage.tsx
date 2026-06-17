@@ -144,6 +144,11 @@ function MensajeBurbuja({
 // Formulario nuevo hilo
 // ---------------------------------------------------------------------------
 
+interface DestinatarioChip {
+  id: string;
+  label: string;
+}
+
 interface NuevoHiloFormProps {
   userId: string;
   puedeVerUsuarios: boolean;
@@ -159,19 +164,35 @@ function NuevoHiloForm({
   isCreating,
   onCancelar,
 }: NuevoHiloFormProps) {
-  const { data: usuarios } = useUsuariosAdmin(undefined);
   const [asunto, setAsunto] = useState("");
   const [cuerpo, setCuerpo] = useState("");
-  const [destSeleccionados, setDestSeleccionados] = useState<string[]>([]);
-  const [destTexto, setDestTexto] = useState("");
+  const [chips, setChips] = useState<DestinatarioChip[]>([]);
+  const [busqueda, setBusqueda] = useState("");
+  const [debouncedBusqueda, setDebouncedBusqueda] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const otrosUsuarios = usuarios?.filter((u) => u.id !== userId) ?? [];
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedBusqueda(busqueda.trim()), 300);
+    return () => clearTimeout(t);
+  }, [busqueda]);
 
-  function toggleDest(id: string) {
-    setDestSeleccionados((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+  const { data: resultados, isFetching } = useUsuariosAdmin(
+    { search: debouncedBusqueda },
+    puedeVerUsuarios && debouncedBusqueda.length >= 2
+  );
+
+  const sugerencias = (resultados ?? []).filter(
+    (u) => u.id !== userId && !chips.find((c) => c.id === u.id)
+  );
+
+  function addChip(u: { id: string; nombre: string | null; apellidos: string | null; email: string }) {
+    const label = [u.apellidos, u.nombre].filter(Boolean).join(", ") || u.email;
+    setChips((prev) => [...prev, { id: u.id, label }]);
+    setBusqueda("");
+  }
+
+  function removeChip(id: string) {
+    setChips((prev) => prev.filter((c) => c.id !== id));
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -181,27 +202,11 @@ function NuevoHiloForm({
       setError("El asunto y el mensaje son obligatorios.");
       return;
     }
-
-    let destinatarios: string[];
-    if (puedeVerUsuarios) {
-      if (destSeleccionados.length === 0) {
-        setError("Seleccioná al menos un destinatario.");
-        return;
-      }
-      destinatarios = destSeleccionados;
-    } else {
-      const ids = destTexto
-        .split(/[\s,;]+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      if (ids.length === 0) {
-        setError("Ingresá al menos un UUID de destinatario.");
-        return;
-      }
-      destinatarios = ids;
+    if (chips.length === 0) {
+      setError("Seleccioná al menos un destinatario.");
+      return;
     }
-
-    onCrear(asunto.trim(), cuerpo.trim(), destinatarios);
+    onCrear(asunto.trim(), cuerpo.trim(), chips.map((c) => c.id));
   }
 
   return (
@@ -231,36 +236,61 @@ function NuevoHiloForm({
 
       <div>
         <label className="block text-sm font-medium text-neutral-700 mb-1">Destinatarios *</label>
-        {puedeVerUsuarios ? (
-          <div className="max-h-36 overflow-y-auto border border-neutral-300 rounded-lg divide-y divide-neutral-100">
-            {otrosUsuarios.length === 0 && (
-              <p className="text-sm text-neutral-400 p-3">No hay otros usuarios.</p>
-            )}
-            {otrosUsuarios.map((u) => (
-              <label
-                key={u.id}
-                className="flex items-center gap-3 px-3 py-2 hover:bg-neutral-50 cursor-pointer"
+
+        {chips.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            {chips.map((c) => (
+              <span
+                key={c.id}
+                className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full"
               >
-                <input
-                  type="checkbox"
-                  checked={destSeleccionados.includes(u.id)}
-                  onChange={() => toggleDest(u.id)}
-                  className="accent-blue-600"
-                />
-                <span className="text-sm text-neutral-700">
-                  {[u.nombre, u.apellidos].filter(Boolean).join(" ") || u.email}
-                </span>
-              </label>
+                {c.label}
+                <button
+                  type="button"
+                  onClick={() => removeChip(c.id)}
+                  className="hover:text-blue-600 font-bold leading-none"
+                >
+                  ×
+                </button>
+              </span>
             ))}
           </div>
+        )}
+
+        {puedeVerUsuarios ? (
+          <div className="relative">
+            <input
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar por nombre o apellido..."
+              className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            {debouncedBusqueda.length >= 2 && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-neutral-200 rounded-lg shadow-lg max-h-44 overflow-y-auto divide-y divide-neutral-100">
+                {isFetching && (
+                  <p className="text-xs text-neutral-400 px-3 py-2">Buscando...</p>
+                )}
+                {!isFetching && sugerencias.length === 0 && (
+                  <p className="text-xs text-neutral-400 px-3 py-2">Sin resultados para "{debouncedBusqueda}".</p>
+                )}
+                {sugerencias.map((u) => (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => addChip(u)}
+                    className="w-full text-left px-3 py-2 text-sm hover:bg-neutral-50 flex flex-col"
+                  >
+                    <span className="font-medium text-neutral-800">
+                      {[u.apellidos, u.nombre].filter(Boolean).join(", ") || u.email}
+                    </span>
+                    <span className="text-xs text-neutral-400">{u.email}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         ) : (
-          <textarea
-            value={destTexto}
-            onChange={(e) => setDestTexto(e.target.value)}
-            rows={2}
-            placeholder="UUIDs separados por coma o espacio"
-            className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm resize-none font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <p className="text-xs text-neutral-400">No tenés permisos para buscar usuarios.</p>
         )}
       </div>
 
@@ -293,7 +323,9 @@ function NuevoHiloForm({
 export function InboxPage() {
   const { user, permissions } = useSession();
   const userId = user?.id ?? "";
-  const puedeVerUsuarios = permissions.includes("usuarios:gestionar");
+  const puedeVerUsuarios = ["usuarios:gestionar", "facturas:gestionar", "liquidaciones:operar", "equipos:asignar"].some(
+    (p) => permissions.includes(p)
+  );
 
   const { data: usuarios } = useUsuariosAdmin(undefined, puedeVerUsuarios);
   const nombreMap = buildNombreMap(usuarios);

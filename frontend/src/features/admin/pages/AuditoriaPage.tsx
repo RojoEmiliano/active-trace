@@ -1,5 +1,6 @@
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useAuditoriaLog } from "../hooks/useAdmin";
+import { useUsuariosAdmin } from "@/shared/hooks";
 import type { AuditFiltros } from "../types";
 
 export function AuditoriaPage() {
@@ -17,6 +18,14 @@ export function AuditoriaPage() {
   };
 
   const { data, isLoading, isError, refetch } = useAuditoriaLog(filtros);
+  const { data: usuarios } = useUsuariosAdmin();
+  const actorMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const u of usuarios ?? []) {
+      map[u.id] = u.email;
+    }
+    return map;
+  }, [usuarios]);
 
   function toggleExpand(id: string) {
     setExpandedId((prev) => (prev === id ? null : id));
@@ -108,8 +117,10 @@ export function AuditoriaPage() {
                     <td className="px-4 py-3 text-xs font-mono whitespace-nowrap">
                       {new Date(log.fecha_hora).toLocaleString("es-AR")}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs">
-                      {log.actor_id ? `${log.actor_id.slice(0, 8)}…` : "sistema"}
+                    <td className="px-4 py-3 text-xs">
+                      {log.actor_id
+                        ? (actorMap[log.actor_id] ?? `${log.actor_id.slice(0, 8)}…`)
+                        : "sistema"}
                     </td>
                     <td className="px-4 py-3 font-medium">{log.accion}</td>
                     <td className="px-4 py-3">

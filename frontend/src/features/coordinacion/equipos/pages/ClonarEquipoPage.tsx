@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
 import { clonarEquipoFormSchema, type ClonarEquipoForm } from "../types";
 import { useClonarEquipo } from "../hooks/useEquipos";
+import { BackToEquipos } from "../components/BackToEquipos";
 
 export function ClonarEquipoPage() {
   const navigate = useNavigate();
@@ -33,6 +34,7 @@ export function ClonarEquipoPage() {
 
   return (
     <div className="max-w-lg">
+      <BackToEquipos />
       <h1 className="text-xl font-bold text-neutral-800 mb-6">Clonar equipo docente</h1>
 
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">

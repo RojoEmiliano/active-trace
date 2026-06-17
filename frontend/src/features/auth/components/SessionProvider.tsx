@@ -13,6 +13,7 @@
  * a no-op — the backend sets cookies via Set-Cookie headers automatically.
  */
 import { useState, useCallback, useEffect, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   setTokens as _setTokens,
   clearTokens,
@@ -27,6 +28,7 @@ interface Props {
 }
 
 export function SessionProvider({ children }: Props) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -106,7 +108,10 @@ export function SessionProvider({ children }: Props) {
     }
     clearTokens(); // no-op, but signals intent at call sites
     setUser(null);
-  }, []);
+    // Clear all cached query data so the next user starts with a fresh cache.
+    // Without this, staleTime=5min means a new login sees the previous user's data.
+    queryClient.clear();
+  }, [queryClient]);
 
   return (
     <SessionContext.Provider

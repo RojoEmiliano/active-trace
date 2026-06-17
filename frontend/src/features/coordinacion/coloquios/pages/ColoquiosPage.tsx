@@ -9,6 +9,7 @@ import {
   useUpdateConvocatoria,
   useDeleteConvocatoria,
 } from "../hooks/useColoquios";
+import { useMaterias, useCohortes } from "@/shared/hooks";
 
 type Mode = "list" | "create" | "edit";
 
@@ -18,6 +19,8 @@ export function ColoquiosPage() {
   const createMutation = useCreateConvocatoria();
   const updateMutation = useUpdateConvocatoria();
   const deleteMutation = useDeleteConvocatoria();
+  const { data: materias = [] } = useMaterias();
+  const { data: cohortes = [] } = useCohortes();
 
   const [mode, setMode] = useState<Mode>("list");
   const [editTarget, setEditTarget] = useState<ConvocatoriaOut | null>(null);
@@ -66,6 +69,9 @@ export function ColoquiosPage() {
   }
 
   function onSubmit(values: ConvocatoriaForm) {
+    const fechaIso = values.fecha_inicio.includes("T")
+      ? values.fecha_inicio
+      : `${values.fecha_inicio}T00:00:00`;
     if (mode === "create") {
       createMutation.mutate(
         {
@@ -73,14 +79,14 @@ export function ColoquiosPage() {
           cohorte_id: values.cohorte_id,
           instancia: values.instancia,
           dias_disponibles: values.dias_disponibles,
-          fecha_inicio: values.fecha_inicio,
+          fecha_inicio: fechaIso,
           cupos_por_dia: values.cupos_por_dia,
         },
         { onSuccess: () => setMode("list") }
       );
     } else if (mode === "edit" && editTarget) {
       updateMutation.mutate(
-        { id: editTarget.id, payload: values },
+        { id: editTarget.id, payload: { ...values, fecha_inicio: fechaIso } },
         { onSuccess: () => setMode("list") }
       );
     }
@@ -93,22 +99,57 @@ export function ColoquiosPage() {
           {mode === "create" ? "Nueva convocatoria" : "Editar convocatoria"}
         </h1>
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
-          {(["materia_id", "cohorte_id", "instancia"] as const).map((field) => (
-            <div key={field}>
-              <label htmlFor={field} className="block text-sm font-medium text-neutral-700 mb-1 capitalize">
-                {field.replace("_id", "").replace("_", " ")}
-              </label>
-              <input
-                id={field}
-                type="text"
-                {...register(field)}
-                className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
-              />
-              {errors[field] && (
-                <p className="mt-1 text-xs text-red-600">{errors[field]?.message}</p>
-              )}
-            </div>
-          ))}
+          <div>
+            <label htmlFor="materia_id" className="block text-sm font-medium text-neutral-700 mb-1">
+              Materia
+            </label>
+            <select
+              id="materia_id"
+              {...register("materia_id")}
+              className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
+            >
+              <option value="">Seleccioná una materia</option>
+              {materias.map((m) => (
+                <option key={m.id} value={m.id}>{m.nombre}</option>
+              ))}
+            </select>
+            {errors.materia_id && (
+              <p className="mt-1 text-xs text-red-600">{errors.materia_id.message}</p>
+            )}
+          </div>
+          <div>
+            <label htmlFor="cohorte_id" className="block text-sm font-medium text-neutral-700 mb-1">
+              Cohorte
+            </label>
+            <select
+              id="cohorte_id"
+              {...register("cohorte_id")}
+              className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
+            >
+              <option value="">Seleccioná una cohorte</option>
+              {cohortes.map((c) => (
+                <option key={c.id} value={c.id}>{c.nombre}</option>
+              ))}
+            </select>
+            {errors.cohorte_id && (
+              <p className="mt-1 text-xs text-red-600">{errors.cohorte_id.message}</p>
+            )}
+          </div>
+          <div>
+            <label htmlFor="instancia" className="block text-sm font-medium text-neutral-700 mb-1">
+              Instancia
+            </label>
+            <input
+              id="instancia"
+              type="text"
+              {...register("instancia")}
+              placeholder="p.ej. Final — 1er llamado"
+              className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
+            />
+            {errors.instancia && (
+              <p className="mt-1 text-xs text-red-600">{errors.instancia.message}</p>
+            )}
+          </div>
 
           <div>
             <label htmlFor="fecha_inicio" className="block text-sm font-medium text-neutral-700 mb-1">
@@ -246,7 +287,9 @@ export function ColoquiosPage() {
                 <tr key={c.id} className="hover:bg-neutral-50">
                   <td className="px-4 py-3 text-neutral-700 font-medium">{c.instancia}</td>
                   <td className="px-4 py-3 text-neutral-500">
-                    {c.materia_id} / {c.cohorte_id}
+                    {materias.find((m) => m.id === c.materia_id)?.nombre ?? c.materia_id.slice(0, 8)}
+                    {" / "}
+                    {cohortes.find((co) => co.id === c.cohorte_id)?.nombre ?? c.cohorte_id.slice(0, 8)}
                   </td>
                   <td className="px-4 py-3 text-neutral-500">{c.fecha_inicio}</td>
                   <td className="px-4 py-3">

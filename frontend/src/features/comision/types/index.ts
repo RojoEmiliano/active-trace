@@ -9,12 +9,12 @@ import { z } from "zod";
 // ---------------------------------------------------------------------------
 
 export const alumnoAtrasadoSchema = z.object({
-  alumno_id: z.string(),
+  entrada_padron_id: z.string(),
   nombre: z.string(),
-  email: z.string(),
-  cohorte_id: z.string().nullable(),
-  entregas_faltantes: z.number().int().nonnegative(),
-  calificacion_promedio: z.number().nullable(),
+  apellidos: z.string(),
+  motivo: z.string(),
+  actividades_faltantes: z.array(z.string()),
+  actividades_insuficientes: z.array(z.string()),
 });
 
 export const actividadDetectadaSchema = z.object({
@@ -52,23 +52,11 @@ export const comunicacionSchema = z.object({
 });
 
 export const umbralMateriaSchema = z.object({
+  id: z.string(),
+  asignacion_id: z.string(),
   materia_id: z.string(),
-  porcentaje: z.number().min(0).max(100),
-  ventana_dias: z.number().int().positive().nullable(),
-});
-
-export const ultimaCalificacionSchema = z.object({
-  alumno_nombre: z.string(),
-  actividad: z.string(),
-  calificacion: z.number(),
-  fecha: z.string(),
-});
-
-export const metricasDocenteSchema = z.object({
-  total_importaciones: z.number().int().nonnegative(),
-  total_comunicaciones_enviadas: z.number().int().nonnegative(),
-  ultima_importacion: z.string().nullable(),
-  ultimas_calificaciones: z.array(ultimaCalificacionSchema),
+  umbral_pct: z.number().int().min(0).max(100),
+  valores_aprobatorios: z.array(z.string()),
 });
 
 export const comunicacionEstadoResponseSchema = z.object({
@@ -81,15 +69,12 @@ export const comunicacionEstadoResponseSchema = z.object({
 // ---------------------------------------------------------------------------
 
 export const umbralFormSchema = z.object({
-  porcentaje: z
-    .number({ invalid_type_error: "Debe ser un número" })
-    .min(0, "Mínimo 0%")
-    .max(100, "Máximo 100%"),
-  ventana_dias: z
+  umbral_pct: z
     .number({ invalid_type_error: "Debe ser un número" })
     .int("Debe ser un número entero")
-    .positive("Debe ser mayor a 0")
-    .nullable(),
+    .min(0, "Mínimo 0%")
+    .max(100, "Máximo 100%"),
+  valores_aprobatorios: z.string().min(1, "Ingresá al menos un valor aprobatorio"),
 });
 
 export const comunicarFormSchema = z.object({
@@ -109,8 +94,6 @@ export type CalificacionCargarResponse = z.infer<typeof calificacionCargarRespon
 export type EstadoComunicacion = z.infer<typeof estadoComunicacionSchema>;
 export type Comunicacion = z.infer<typeof comunicacionSchema>;
 export type UmbralMateria = z.infer<typeof umbralMateriaSchema>;
-export type UltimaCalificacion = z.infer<typeof ultimaCalificacionSchema>;
-export type MetricasDocente = z.infer<typeof metricasDocenteSchema>;
 export type UmbralForm = z.infer<typeof umbralFormSchema>;
 export type ComunicarForm = z.infer<typeof comunicarFormSchema>;
 
@@ -126,15 +109,14 @@ export interface CrearComunicacionRequest {
 }
 
 // ---------------------------------------------------------------------------
-// Ranking y notas finales (C-38)
+// Ranking y notas finales
 // ---------------------------------------------------------------------------
 
 export interface RankingItem {
   entrada_padron_id: string;
   nombre: string;
   apellidos: string;
-  actividades_aprobadas: number;
-  nota_promedio: number | null;
+  aprobadas: number;
   posicion: number;
 }
 
@@ -145,4 +127,21 @@ export interface NotaFinal {
   actividades: string[];
   nota_promedio: number | null;
   aprobado_final: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Monitor de seguimiento (GET /api/v1/monitores/seguimiento)
+// ---------------------------------------------------------------------------
+
+export interface MonitorEntry {
+  entrada_padron_id: string;
+  nombre: string;
+  apellidos: string;
+  comision: string | null;
+  materia_id: string | null;
+  total_actividades: number;
+  aprobadas: number;
+  reprobadas: number;
+  sin_calificar: number;
+  atrasado: boolean;
 }

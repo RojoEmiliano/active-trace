@@ -8,6 +8,7 @@
  */
 import { useState } from "react";
 import { useParams, useLocation } from "react-router-dom";
+import { BackToHub } from "../components/BackToHub";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MensajePreview } from "../components/MensajePreview";
@@ -57,6 +58,7 @@ export function ComunicarAtrasadosPage() {
 
   return (
     <div className="max-w-2xl">
+      <BackToHub />
       <h1 className="text-xl font-bold text-neutral-800 mb-1">
         Comunicar a Atrasados
       </h1>

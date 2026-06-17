@@ -1,15 +1,15 @@
 /**
  * features/comision/hooks/useMetricasDocente.ts
  *
- * TanStack Query hook for fetching docente metrics.
+ * TanStack Query hook for monitor seguimiento docente.
  */
 import { useQuery } from "@tanstack/react-query";
-import { fetchMetricasDocente } from "../services/metricasService";
+import { fetchMonitorSeguimiento } from "../services/metricasService";
 
-export function useMetricasDocente(materiaId: string) {
+export function useMetricasDocente(materiaId: string, cohorteId?: string) {
   return useQuery({
-    queryKey: ["metricas-docente", materiaId],
-    queryFn: () => fetchMetricasDocente(materiaId),
+    queryKey: ["monitor-seguimiento", materiaId, cohorteId],
+    queryFn: () => fetchMonitorSeguimiento(materiaId, cohorteId),
     enabled: !!materiaId,
   });
 }

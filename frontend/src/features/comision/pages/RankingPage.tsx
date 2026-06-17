@@ -9,6 +9,7 @@
  */
 import { useParams } from "react-router-dom";
 import { useRanking } from "../hooks/useAnalisis";
+import { BackToHub } from "../components/BackToHub";
 
 export function RankingPage() {
   const { cohorteId = "", materiaId = "" } = useParams<{
@@ -23,6 +24,7 @@ export function RankingPage() {
 
   return (
     <div>
+      <BackToHub />
       <div className="mb-4">
         <h1 className="text-xl font-bold text-neutral-800">
           Ranking de Alumnos
@@ -89,12 +91,10 @@ export function RankingPage() {
                     {alumno.apellidos}, {alumno.nombre}
                   </td>
                   <td className="px-4 py-3 text-center text-neutral-600">
-                    {alumno.actividades_aprobadas}
+                    {alumno.aprobadas}
                   </td>
                   <td className="px-4 py-3 text-center text-neutral-600">
-                    {alumno.nota_promedio !== null
-                      ? alumno.nota_promedio.toFixed(2)
-                      : "—"}
+                    —
                   </td>
                 </tr>
               ))}

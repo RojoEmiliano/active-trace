@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSession } from "@/features/auth/hooks/useSession";
-import { useMaterias } from "@/shared/hooks";
+import { useMaterias, useMisAsignaciones } from "@/shared/hooks";
 import { useGuardiasQuery, useCreateGuardia } from "../hooks/useGuardias";
 
 interface CreateForm {
@@ -24,7 +24,16 @@ export function GuardiasPage() {
   const [form, setForm] = useState<CreateForm>(FORM_VACIO);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const { data: materias } = useMaterias();
+  const { data: todasMaterias } = useMaterias();
+  const { data: misAsignaciones } = useMisAsignaciones();
+
+  const misMateriaIds = new Set(
+    (misAsignaciones ?? []).map((a) => a.materia_id).filter(Boolean)
+  );
+  // Formulario: siempre las materias propias del docente
+  const materiasFormulario = todasMaterias?.filter((m) => misMateriaIds.has(m.id));
+  // Filtro del listado: COORD/ADMIN ven todas, el resto solo las suyas
+  const materias = puedeVerTodas ? todasMaterias : materiasFormulario;
   const { data: guardias, isLoading } = useGuardiasQuery(
     filtroMateria ? { materia_id: filtroMateria } : undefined
   );
@@ -101,7 +110,7 @@ export function GuardiasPage() {
               <select name="materia_id" value={form.materia_id} onChange={handleField} required
                 className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
                 <option value="">Seleccioná una materia</option>
-                {materias?.map((m) => (
+                {materiasFormulario?.map((m) => (
                   <option key={m.id} value={m.id}>{m.nombre}</option>
                 ))}
               </select>
