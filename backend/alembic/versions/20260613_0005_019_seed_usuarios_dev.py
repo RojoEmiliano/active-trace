@@ -1,16 +1,25 @@
 """019 — Seed de usuarios de desarrollo/testing.
 
-Crea 7 usuarios con roles completos para poder testear todos los flujos
+Crea 8 usuarios con roles para poder testear todos los flujos
 sin necesidad de crearlos manualmente desde la UI.
 
-Usuarios creados (todos con contraseña Admin1234!):
+Contraseña de todos los usuarios: Admin1234!
+
   admin@utn.edu           → ADMIN
-  coordinador@utn.edu     → COORDINADOR
-  finanzas@utn.edu        → FINANZAS
-  profesor@utn.edu        → PROFESOR
-  tutor@utn.edu           → TUTOR
-  nexo@utn.edu            → NEXO
-  profesorPablo@utn.edu   → PROFESOR
+  coordinador@utn.edu     → COORDINADOR  (Carlos Martinez)
+  finanzas@utn.edu        → FINANZAS     (Luis Perez)
+  profesor@utn.edu        → PROFESOR     (Roberto Garcia)
+  tutor@utn.edu           → TUTOR        (Fernando Diaz)
+  nexo@utn.edu            → NEXO         (Ana Rodriguez)
+  profesorPablo@utn.edu   → PROFESOR     (Pablo Sanchez) — asignado a PA/2026-S1 (seed 023)
+  alumno@utn.edu          → ALUMNO       (Alumno Test)
+
+Usuarios alumno adicionales (creados por seed 023, contraseña Admin1234!):
+  lucia.fernandez@alumnos.utn.edu   → ALUMNO
+  nicolas.romero@alumnos.utn.edu    → ALUMNO
+  valentina.cruz@alumnos.utn.edu    → ALUMNO
+  santiago.ruiz@alumnos.utn.edu     → ALUMNO
+  camila.diaz@alumnos.utn.edu       → ALUMNO
 
 IDEMPOTENTE: usa ON CONFLICT DO NOTHING en todos los inserts.
 Funciona con cualquier ENCRYPTION_KEY del entorno — cifra en runtime.
@@ -45,6 +54,7 @@ SEED_USERS = [
     ("tutor@utn.edu",            "Fernando", "Diaz",      "TUTOR",       False),
     ("nexo@utn.edu",             "Ana",      "Rodriguez", "NEXO",        False),
     ("profesorPablo@utn.edu",    "Pablo",    "Sanchez",   "PROFESOR",    False),
+    ("alumno@utn.edu",           "Alumno",   "Test",      "ALUMNO",      False),
 ]
 
 

@@ -4,8 +4,13 @@ Crea datos de dominio completos para que cada módulo tenga datos al testear:
   - 1 carrera: Ingeniería en Sistemas de Información (ISI)
   - 2 cohortes: 2026-S1 (activa), 2025-S2 (cerrada)
   - 3 materias: Bases de Datos (BDD), Programación Avanzada (PA), Metodología (MS)
-  - Asignaciones de profesor/coordinador a BDD/2026-S1 y pablo a PA/2026-S1
-  - 5 usuarios alumno con rol ALUMNO
+  - Asignaciones: coordinador → BDD/2026-S1, profesor → BDD/2026-S1, pablo → PA/2026-S1
+  - 5 usuarios alumno con rol ALUMNO (contraseña Admin1234!):
+      lucia.fernandez@alumnos.utn.edu   → Lucía Fernández   (75% — OK)
+      nicolas.romero@alumnos.utn.edu    → Nicolás Romero    (50% — ATRASADO)
+      valentina.cruz@alumnos.utn.edu    → Valentina Cruz    (25% — ATRASADO)
+      santiago.ruiz@alumnos.utn.edu     → Santiago Ruiz     (100% — OK)
+      camila.diaz@alumnos.utn.edu       → Camila Díaz       (0%  — ATRASADO)
   - 1 version_padron activa + 5 entradas de padrón para BDD/2026-S1
   - 20 calificaciones con mix aprobados/reprobados (genera 3 alumnos atrasados)
   - 1 umbral_materia (60%) para asignación PROFESOR en BDD
