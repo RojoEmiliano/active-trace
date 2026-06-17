@@ -7,7 +7,7 @@
  * Permiso requerido: analisis:ver (guard en router)
  */
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { AlumnoTable } from "../components/AlumnoTable";
 import { useAtrasados } from "../hooks/useAtrasados";
 
@@ -39,14 +39,32 @@ export function TablaAtrasadosPage() {
             Alumnos con entregas faltantes o nota bajo el umbral configurado.
           </p>
         </div>
-        {selectedIds.length > 0 && (
-          <button
-            onClick={handleComunicar}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
-          >
-            Comunicar ({selectedIds.length})
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {cohorteId && materiaId && (
+            <>
+              <Link
+                to={`/comision/${cohorteId}/${materiaId}/ranking`}
+                className="px-3 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50"
+              >
+                Ranking
+              </Link>
+              <Link
+                to={`/comision/${cohorteId}/${materiaId}/notas-finales`}
+                className="px-3 py-2 border border-neutral-300 rounded-lg text-sm hover:bg-neutral-50"
+              >
+                Notas Finales
+              </Link>
+            </>
+          )}
+          {selectedIds.length > 0 && (
+            <button
+              onClick={handleComunicar}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+            >
+              Comunicar ({selectedIds.length})
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="mb-4 flex items-center gap-3">

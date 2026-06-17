@@ -38,17 +38,6 @@ export async function verifyMfa(
 }
 
 // ---------------------------------------------------------------------------
-// Refresh
-// ---------------------------------------------------------------------------
-
-export async function refreshToken(currentRefreshToken: string): Promise<TokenPair> {
-  const res = await apiClient.post<TokenPair>("/api/auth/refresh", {
-    refresh_token: currentRefreshToken,
-  });
-  return res.data;
-}
-
-// ---------------------------------------------------------------------------
 // Logout
 // ---------------------------------------------------------------------------
 

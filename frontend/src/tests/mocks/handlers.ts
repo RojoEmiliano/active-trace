@@ -740,11 +740,14 @@ export const handlers = [
     return HttpResponse.json({ id: params["id"], email: "u@test.com", nombre: "Usuario", estado: body.estado, facturador: false, created_at: "2026-01-01T00:00:00Z" });
   }),
 
-  // GET /api/v1/auditoria
-  http.get(`${BASE_URL}/api/v1/auditoria`, () => {
-    return HttpResponse.json([
-      { id: "aud1", tenant_id: "t1", usuario_id: "u1", accion: "LOGIN", detalle: { ip: "127.0.0.1" }, filas_afectadas: null, ip: "127.0.0.1", created_at: "2026-06-09T10:00:00Z" },
-      { id: "aud2", tenant_id: "t1", usuario_id: "u2", accion: "LIQUIDACION_CALCULAR", detalle: { cohorte_id: "co1", periodo: "2026-05" }, filas_afectadas: 3, ip: "192.168.1.1", created_at: "2026-06-09T11:00:00Z" },
-    ]);
+  // GET /api/v1/auditoria/log
+  http.get(`${BASE_URL}/api/v1/auditoria/log`, () => {
+    return HttpResponse.json({
+      items: [
+        { id: "aud1", tenant_id: "t1", actor_id: "u1", impersonado_id: null, materia_id: null, accion: "LOGIN", detalle: { ip: "127.0.0.1" }, filas_afectadas: 0, ip: "127.0.0.1", user_agent: null, fecha_hora: "2026-06-09T10:00:00Z" },
+        { id: "aud2", tenant_id: "t1", actor_id: "u2", impersonado_id: null, materia_id: null, accion: "LIQUIDACION_CALCULAR", detalle: { cohorte_id: "co1", periodo: "2026-05" }, filas_afectadas: 3, ip: "192.168.1.1", user_agent: null, fecha_hora: "2026-06-09T11:00:00Z" },
+      ],
+      total: 2,
+    });
   }),
 ];

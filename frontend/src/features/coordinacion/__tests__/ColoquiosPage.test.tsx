@@ -50,6 +50,23 @@ describe("ColoquiosPage — loading", () => {
   });
 });
 
+describe("ColoquiosPage — error state", () => {
+  it("muestra error state cuando la API responde con error", async () => {
+    server.use(
+      http.get("http://localhost:8000/api/v1/coloquios/convocatorias", () => {
+        return HttpResponse.json({ detail: "error" }, { status: 500 });
+      })
+    );
+
+    renderCoordinacionPage(ColoquiosPage, { path: "coloquios" });
+
+    await waitFor(() => {
+      expect(screen.getByText(/error al cargar/i)).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /reintentar/i })).toBeInTheDocument();
+  });
+});
+
 describe("ColoquiosPage — create flow", () => {
   it("shows create form when 'Nueva convocatoria' is clicked", async () => {
     const user = userEvent.setup();

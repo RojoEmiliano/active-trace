@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { facturaFormSchema, type FacturaForm, type Factura } from "../types";
 import { useFacturas, useCreateFactura, useMarcarAbonada, useDeleteFactura } from "../hooks/useFacturas";
 import { useUsuariosAdmin } from "@/shared/hooks";
+import { ConfirmModal } from "@/shared/components/ConfirmModal";
 
 export function FacturasPage() {
   const [usuarioId, setUsuarioId] = useState("");
@@ -12,6 +13,8 @@ export function FacturasPage() {
   const [estado, setEstado] = useState<"" | "pendiente" | "abonada">("");
   const { data: usuarios } = useUsuariosAdmin({ estado: "activo" });
   const [showForm, setShowForm] = useState(false);
+  const [marcarTarget, setMarcarTarget] = useState<Factura | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Factura | null>(null);
 
   const filtros = {
     ...(usuarioId ? { usuario_id: usuarioId } : {}),
@@ -44,13 +47,25 @@ export function FacturasPage() {
   }
 
   function handleMarcar(factura: Factura) {
-    if (!confirm(`¿Marcar como abonada la factura de período ${factura.periodo}?`)) return;
-    marcarMutation.mutate(factura.id);
+    setMarcarTarget(factura);
+  }
+
+  function handleMarcarConfirmed() {
+    if (marcarTarget) {
+      marcarMutation.mutate(marcarTarget.id);
+    }
+    setMarcarTarget(null);
   }
 
   function handleDelete(factura: Factura) {
-    if (!confirm("¿Eliminar esta factura?")) return;
-    deleteMutation.mutate(factura.id);
+    setDeleteTarget(factura);
+  }
+
+  function handleDeleteConfirmed() {
+    if (deleteTarget) {
+      deleteMutation.mutate(deleteTarget.id);
+    }
+    setDeleteTarget(null);
   }
 
   return (
@@ -242,6 +257,26 @@ export function FacturasPage() {
           </table>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={marcarTarget !== null}
+        onClose={() => setMarcarTarget(null)}
+        onConfirm={handleMarcarConfirmed}
+        title={`¿Marcar como abonada?`}
+        description={`La factura del período ${marcarTarget?.periodo ?? ""} será marcada como abonada.`}
+        confirmLabel="Marcar abonada"
+        isDestructive={false}
+      />
+
+      <ConfirmModal
+        isOpen={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteConfirmed}
+        title="¿Eliminar esta factura?"
+        description="Esta acción no se puede deshacer. La factura será eliminada permanentemente."
+        confirmLabel="Eliminar"
+        isDestructive
+      />
     </div>
   );
 }

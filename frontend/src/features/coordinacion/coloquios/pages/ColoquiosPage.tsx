@@ -14,7 +14,7 @@ type Mode = "list" | "create" | "edit";
 
 export function ColoquiosPage() {
   const { data: metricas } = useMetricasColoquios();
-  const { data: convocatorias, isLoading } = useConvocatorias();
+  const { data: convocatorias, isLoading, isError, refetch } = useConvocatorias();
   const createMutation = useCreateConvocatoria();
   const updateMutation = useUpdateConvocatoria();
   const deleteMutation = useDeleteConvocatoria();
@@ -211,11 +211,25 @@ export function ColoquiosPage() {
         <p className="text-sm text-neutral-400 py-8 text-center">Cargando convocatorias...</p>
       )}
 
-      {!isLoading && (!convocatorias || convocatorias.length === 0) && (
+      {isError && (
+        <div className="text-center py-12">
+          <p className="text-sm text-red-600 mb-3">
+            Error al cargar las convocatorias.
+          </p>
+          <button
+            onClick={() => void refetch()}
+            className="px-3 py-1.5 border border-neutral-300 rounded text-sm hover:bg-neutral-50"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {!isLoading && !isError && (!convocatorias || convocatorias.length === 0) && (
         <p className="text-sm text-neutral-400 py-8 text-center">No hay convocatorias activas.</p>
       )}
 
-      {!isLoading && convocatorias && convocatorias.length > 0 && (
+      {!isLoading && !isError && convocatorias && convocatorias.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-neutral-200">
           <table className="w-full text-sm">
             <thead className="bg-neutral-50 text-neutral-600">

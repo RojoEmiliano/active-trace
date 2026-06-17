@@ -16,7 +16,7 @@ export function AuditoriaPage() {
     ...(usuarioId ? { usuario_id: usuarioId } : {}),
   };
 
-  const { data, isLoading } = useAuditoriaLog(filtros);
+  const { data, isLoading, isError, refetch } = useAuditoriaLog(filtros);
 
   function toggleExpand(id: string) {
     setExpandedId((prev) => (prev === id ? null : id));
@@ -69,11 +69,26 @@ export function AuditoriaPage() {
       </div>
 
       {isLoading && <p className="text-sm text-neutral-400 py-8 text-center">Cargando eventos...</p>}
-      {!isLoading && (!data || data.length === 0) && (
+
+      {isError && (
+        <div className="text-center py-12">
+          <p className="text-sm text-red-600 mb-3">
+            Error al cargar los eventos de auditoría.
+          </p>
+          <button
+            onClick={() => void refetch()}
+            className="px-3 py-1.5 border border-neutral-300 rounded text-sm hover:bg-neutral-50"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {!isLoading && !isError && (!data || data.length === 0) && (
         <p className="text-sm text-neutral-400 py-8 text-center">No hay eventos con los filtros aplicados.</p>
       )}
 
-      {!isLoading && data && data.length > 0 && (
+      {!isLoading && !isError && data && data.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm border border-neutral-200 rounded-lg overflow-hidden">
             <thead className="bg-neutral-50 text-neutral-600 text-left">
@@ -98,13 +113,18 @@ export function AuditoriaPage() {
                     </td>
                     <td className="px-4 py-3 font-medium">{log.accion}</td>
                     <td className="px-4 py-3">
-                      <button
-                        onClick={() => toggleExpand(log.id)}
-                        className="text-xs text-neutral-500 hover:text-blue-600 truncate max-w-xs text-left"
-                      >
-                        {JSON.stringify(log.detalle).slice(0, 60)}
-                        {JSON.stringify(log.detalle).length > 60 ? "…" : ""}
-                      </button>
+                      {(() => {
+                        const detalleStr = JSON.stringify(log.detalle);
+                        return (
+                          <button
+                            onClick={() => toggleExpand(log.id)}
+                            className="text-xs text-neutral-500 hover:text-blue-600 truncate max-w-xs text-left"
+                          >
+                            {detalleStr.slice(0, 60)}
+                            {detalleStr.length > 60 ? "…" : ""}
+                          </button>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3 text-right">{log.filas_afectadas ?? "—"}</td>
                     <td className="px-4 py-3 text-xs text-neutral-400">{log.ip ?? "—"}</td>

@@ -83,16 +83,4 @@ export const MENU_ITEMS: MenuItem[] = [
     path: "/admin/auditoria",
     requiredPermission: "auditoria:ver",
   },
-  {
-    label: "Ranking",
-    icon: "🏆",
-    path: "/comision",
-    requiredPermission: "atrasados:ver",
-  },
-  {
-    label: "Notas Finales",
-    icon: "📋",
-    path: "/comision",
-    requiredPermission: "atrasados:ver",
-  },
 ];

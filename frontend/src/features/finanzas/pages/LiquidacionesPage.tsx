@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLiquidaciones, useKpis, useCalcularPeriodo, useCerrarPeriodo } from "../hooks/useLiquidaciones";
 import { useCohortes } from "@/shared/hooks";
+import { ConfirmModal } from "@/shared/components/ConfirmModal";
 
 function formatPesos(n: number) {
   return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" }).format(n);
@@ -13,6 +14,7 @@ export function LiquidacionesPage() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   });
+  const [confirmCerrarOpen, setConfirmCerrarOpen] = useState(false);
 
   const { data: cohortes, isLoading: cargandoCohortes } = useCohortes();
   const { data: liquidaciones, isLoading: cargandoLiq } = useLiquidaciones(cohorteId, periodo);
@@ -32,7 +34,11 @@ export function LiquidacionesPage() {
 
   function handleCerrar() {
     if (!cohorteId || !periodo) return;
-    if (!confirm(`¿Cerrar el período ${periodo}? Esta acción es irreversible.`)) return;
+    setConfirmCerrarOpen(true);
+  }
+
+  function handleCerrarConfirmed() {
+    setConfirmCerrarOpen(false);
     cerrarMutation.mutate({ cohorte_id: cohorteId, periodo });
   }
 
@@ -212,6 +218,16 @@ export function LiquidacionesPage() {
           Seleccioná una cohorte y un período para ver las liquidaciones.
         </p>
       ) : null}
+
+      <ConfirmModal
+        isOpen={confirmCerrarOpen}
+        onClose={() => setConfirmCerrarOpen(false)}
+        onConfirm={handleCerrarConfirmed}
+        title={`¿Cerrar el período ${periodo}?`}
+        description="Esta acción es irreversible. Una vez cerrado, el período no puede volver a modificarse."
+        confirmLabel="Cerrar período"
+        isDestructive
+      />
     </div>
   );
 }
