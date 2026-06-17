@@ -37,7 +37,7 @@ from app.core.security import (
     verify_password,
     verify_totp,
 )
-from app.models.usuario import PasswordResetToken, RefreshToken, Usuario
+from app.models.usuario import PasswordResetToken, RefreshToken, Usuario, UsuarioEstado
 from app.repositories.password_reset_repo import PasswordResetRepository
 from app.repositories.refresh_token_repo import RefreshTokenRepository
 from app.repositories.usuario_repo import UsuarioRepository
@@ -92,6 +92,10 @@ async def login(
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     if not verify_password(password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    # D-02: reject inactive users — generic message (no leak that user exists but is inactive)
+    if user.estado != UsuarioEstado.activo:
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     # 2FA gate: if totp_secret is set, require MFA before emitting session
@@ -221,6 +225,11 @@ async def enroll_2fa(
     The secret is persisted encrypted (EncryptedString). The provisioning URI
     is returned for QR code generation on the client.
 
+    D-04 fix: decrypts user.email in-memory so the TOTP authenticator app
+    shows the real account email (e.g. "activia-trace:user@example.com").
+    The decrypted email is used only for URI generation — it is never
+    persisted or returned as a top-level field in the response.
+
     Args:
         user: The authenticated user (resolved from get_current_user).
         session: Async DB session.
@@ -228,8 +237,14 @@ async def enroll_2fa(
     Returns:
         Enroll2FAResponse with the TOTP secret and provisioning URI.
     """
+    # D-04: user.email is already plaintext — EncryptedString TypeDecorator decrypts on
+    # ORM load (process_result_value). We just pass it directly to the URI builder.
+    # Previously the code used the literal "user" here, which broke QR code display
+    # when multiple accounts shared the same authenticator app.
+    plaintext_email = user.email  # plaintext via EncryptedString TypeDecorator
+
     secret = generate_totp_secret()
-    uri = totp_provisioning_uri(secret=secret, email="user", issuer="activia-trace")
+    uri = totp_provisioning_uri(secret=secret, email=plaintext_email, issuer="activia-trace")
 
     user.totp_secret = secret
     session.add(user)
@@ -387,19 +402,28 @@ async def get_me_profile(
     Returns:
         MeResponse with id, email, nombre, roles and sorted permissions.
     """
+    from app.models.rol import Rol
     from app.models.usuario_rol import UsuarioRol
     from app.repositories.rol_repo import RolRepository
     from sqlalchemy import select as _select
 
     rol_repo = RolRepository(session, usuario.tenant_id)
 
-    # Load all roles for this tenant, then filter to the ones assigned to this user
-    roles = await rol_repo.get_all()
+    # Load roles for this user scoped to their tenant.
+    # UsuarioRol has no tenant_id column; we scope via JOIN on Rol (which has tenant_id).
+    # This also excludes soft-deleted UsuarioRol rows (deleted_at IS NULL) and
+    # soft-deleted Rol rows — both required after fix-tenant-isolation-gaps.
     ur_result = await session.execute(
-        _select(UsuarioRol).where(UsuarioRol.usuario_id == usuario.id)
+        _select(Rol.nombre)
+        .join(UsuarioRol, UsuarioRol.rol_id == Rol.id)
+        .where(
+            UsuarioRol.usuario_id == usuario.id,
+            UsuarioRol.deleted_at.is_(None),
+            Rol.tenant_id == usuario.tenant_id,
+            Rol.deleted_at.is_(None),
+        )
     )
-    user_rol_ids = {ur.rol_id for ur in ur_result.scalars().all()}
-    user_roles = [r.nombre for r in roles if r.id in user_rol_ids]
+    user_roles = [row[0] for row in ur_result.fetchall()]
 
     # Load effective permissions via RBAC
     permissions = await rol_repo.get_permisos_efectivos(usuario.id)

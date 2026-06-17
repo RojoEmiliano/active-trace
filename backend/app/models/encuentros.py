@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import enum
 import uuid
+from datetime import date, datetime
 
 from sqlalchemy import Date, DateTime, Enum, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -76,13 +77,13 @@ class SlotEncuentro(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, Soft
         nullable=False,
         comment="Número de semanas de recurrencia. 0 = encuentro único.",
     )
-    fecha_inicio: Mapped[object | None] = mapped_column(
+    fecha_inicio: Mapped[date | None] = mapped_column(
         Date,
         nullable=True,
         default=None,
         comment="Fecha de inicio de recurrencia (requerida si cant_semanas > 0)",
     )
-    fecha_unica: Mapped[object | None] = mapped_column(
+    fecha_unica: Mapped[date | None] = mapped_column(
         Date,
         nullable=True,
         default=None,
@@ -131,7 +132,7 @@ class InstanciaEncuentro(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin,
         nullable=False,
         comment="FK → SlotEncuentro plantilla",
     )
-    fecha_hora: Mapped[object] = mapped_column(
+    fecha_hora: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         comment="Fecha y hora del encuentro",

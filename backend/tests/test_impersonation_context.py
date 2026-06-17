@@ -106,18 +106,37 @@ async def target_user(migrated_session, tenant):
 
 
 async def _resolve_context(token_str: str, session: AsyncSession):
-    """Invoke get_impersonation_context with a fake credentials object."""
+    """Invoke get_impersonation_context using a Bearer token (simulates FastAPI injection).
+
+    Updated for fix-security-hardening (D-03): get_current_user now requires
+    a Request object (to store jwt_claims in request.state), and
+    get_impersonation_context reads from request.state instead of credentials.
+    """
+    from fastapi import Request
     from app.core.impersonation import get_impersonation_context
     from app.core.dependencies import get_current_user
 
     creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token_str)
 
-    # Resolve current_user first (normally done by FastAPI's dependency system)
-    current_user = await get_current_user(credentials=creds, session=session)
+    # Build a minimal Request with Authorization header so get_current_user can read the token
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/",
+        "query_string": b"",
+        "headers": [
+            (b"authorization", f"Bearer {token_str}".encode()),
+        ],
+    }
+    req = Request(scope)
 
-    # Then resolve the impersonation context
+    # Resolve current_user first (normally done by FastAPI's dependency system)
+    # This also sets req.state.jwt_claims
+    current_user = await get_current_user(request=req, credentials=creds, session=session)
+
+    # Then resolve the impersonation context — reads from request.state.jwt_claims
     return await get_impersonation_context(
-        credentials=creds,
+        request=req,
         current_user=current_user,
         session=session,
     )
@@ -189,6 +208,7 @@ async def test_get_current_user_no_cambia_con_impersonacion(
     migrated_session, actor, target_user, tenant
 ):
     """TRIANGULATE: get_current_user returns actor, ignoring impersonated_id claim."""
+    from fastapi import Request
     from app.core.security import create_access_token
     from app.core.dependencies import get_current_user
 
@@ -200,7 +220,15 @@ async def test_get_current_user_no_cambia_con_impersonacion(
     )
 
     creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
-    resolved_user = await get_current_user(credentials=creds, session=migrated_session)
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/",
+        "query_string": b"",
+        "headers": [(b"authorization", f"Bearer {token}".encode())],
+    }
+    req = Request(scope)
+    resolved_user = await get_current_user(request=req, credentials=creds, session=migrated_session)
 
     # get_current_user must return the actor (sub claim), NOT the impersonated user
     assert resolved_user.id == actor.id, (

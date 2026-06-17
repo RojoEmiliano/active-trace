@@ -1,7 +1,8 @@
 """
 app/repositories/rol_repo.py — Repositorio de roles per-tenant, RolPermiso y resolución RBAC (C-04 + C-07).
 
-Scope de tenant siempre activo en Rol. RolPermiso no usa soft-delete.
+Scope de tenant siempre activo en Rol. RolPermiso y UsuarioRol usan soft-delete
+(deleted_at IS NULL) para mantener la propiedad audit append-only.
 get_permisos_efectivos usa Asignacion con vigencia temporal (C-07).
 UsuarioRol se mantiene para compatibilidad pero ya no es la fuente RBAC principal.
 """
@@ -17,6 +18,11 @@ from app.models.asignacion import Asignacion
 from app.models.permiso import Permiso
 from app.models.rol import Rol, RolPermiso
 from app.models.usuario_rol import UsuarioRol
+
+
+def _utcnow() -> datetime:
+    """Return the current UTC datetime (timezone-aware). Used for soft-delete timestamps."""
+    return datetime.now(timezone.utc)
 
 
 class RolRepository:
@@ -82,7 +88,10 @@ class RolRepository:
         result = await self._session.execute(
             select(Permiso)
             .join(RolPermiso, RolPermiso.permiso_id == Permiso.id)
-            .where(RolPermiso.rol_id == rol_id)
+            .where(
+                RolPermiso.rol_id == rol_id,
+                RolPermiso.deleted_at.is_(None),
+            )
             .order_by(Permiso.nombre)
         )
         return list(result.scalars().all())
@@ -99,12 +108,15 @@ class RolRepository:
             select(RolPermiso).where(
                 RolPermiso.rol_id == rol_id,
                 RolPermiso.permiso_id == permiso_id,
+                RolPermiso.deleted_at.is_(None),
             )
         )
         rp = result.scalar_one_or_none()
         if rp is None:
             return False
-        await self._session.delete(rp)
+        # Soft delete — never hard-delete audit records (rule #13)
+        rp.deleted_at = _utcnow()
+        self._session.add(rp)
         await self._session.flush()
         return True
 
@@ -113,6 +125,7 @@ class RolRepository:
             select(RolPermiso).where(
                 RolPermiso.rol_id == rol_id,
                 RolPermiso.permiso_id == permiso_id,
+                RolPermiso.deleted_at.is_(None),
             )
         )
         return result.scalar_one_or_none() is not None
@@ -143,12 +156,15 @@ class RolRepository:
             select(UsuarioRol).where(
                 UsuarioRol.usuario_id == usuario_id,
                 UsuarioRol.rol_id == rol_id,
+                UsuarioRol.deleted_at.is_(None),
             )
         )
         ur = result.scalar_one_or_none()
         if ur is None:
             return False
-        await self._session.delete(ur)
+        # Soft delete — never hard-delete audit records (rule #13)
+        ur.deleted_at = _utcnow()
+        self._session.add(ur)
         await self._session.flush()
         return True
 
@@ -176,6 +192,7 @@ class RolRepository:
                 or_(Asignacion.hasta.is_(None), Asignacion.hasta >= hoy),
                 Rol.tenant_id == self._tenant_id,
                 Rol.deleted_at.is_(None),
+                RolPermiso.deleted_at.is_(None),
             )
             .distinct()
         )

@@ -71,6 +71,19 @@ class Settings(BaseSettings):
         default=30, description="Intervalo en segundos entre ciclos del worker de comunicaciones"
     )
 
+    # --- Reverse proxy / rate limiting ---
+    trusted_proxy_ips: list[str] = Field(
+        default=["127.0.0.1"],
+        description=(
+            "IPs of trusted reverse proxies. Requests from these IPs may set "
+            "X-Forwarded-For and the rate limiter will use that header to identify "
+            "the real client IP. Set via env var TRUSTED_PROXY_IPS (comma-separated). "
+            "Default: 127.0.0.1 (Nginx on same host). "
+            "In Docker Compose with Nginx on a virtual network, set the gateway IP "
+            "e.g. TRUSTED_PROXY_IPS=172.18.0.1"
+        ),
+    )
+
     # --- CORS ---
     allowed_origins: list[str] = Field(
         default=["http://localhost:5173", "http://localhost:3000"],
@@ -105,6 +118,14 @@ class Settings(BaseSettings):
                 f"ENCRYPTION_KEY must be exactly 32 characters (AES-256), got {len(v)}"
             )
         return v
+
+    @field_validator("trusted_proxy_ips", mode="before")
+    @classmethod
+    def parse_trusted_proxy_ips(cls, v: object) -> list[str]:
+        """Accept comma-separated string or list from env."""
+        if isinstance(v, str):
+            return [ip.strip() for ip in v.split(",") if ip.strip()]
+        return v  # already a list (JSON-parsed by pydantic-settings)
 
     @field_validator("allowed_origins", mode="before")
     @classmethod

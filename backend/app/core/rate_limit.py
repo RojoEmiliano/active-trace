@@ -18,7 +18,12 @@ Acceptable for MVP single-instance deployment (Easypanel). Migrate to Redis at s
 from __future__ import annotations
 
 import time
+from typing import TYPE_CHECKING
+
 from fastapi import HTTPException, Request
+
+if TYPE_CHECKING:
+    from app.core.config import Settings
 
 # ---------------------------------------------------------------------------
 # Internal state — module-level singleton
@@ -84,25 +89,40 @@ def reset() -> None:
     _login_attempts.clear()
 
 
-def get_client_ip(request: Request) -> str:
-    """Extract the client IP from a FastAPI Request.
+def get_client_ip(request: Request, settings: "Settings") -> str:
+    """Extract the real client IP from a FastAPI Request.
 
-    Respects X-Forwarded-For when present (set by reverse proxies).
-    Returns the first forwarded IP or falls back to request.client.host.
+    Only trusts X-Forwarded-For when the direct TCP connection comes from an
+    IP listed in ``settings.trusted_proxy_ips`` (D-01 fix).  This prevents an
+    attacker from bypassing the rate limiter by spoofing the header when
+    connecting directly to the API (i.e. without going through the reverse proxy).
+
+    Logic:
+      - If ``request.client`` is None → return ``"unknown"`` (safety guard).
+      - If ``request.client.host`` IS in ``trusted_proxy_ips``:
+          → use the leftmost value of the ``X-Forwarded-For`` header (real client IP).
+      - Otherwise:
+          → use ``request.client.host`` directly (ignore any XFF header).
 
     Args:
-        request: The FastAPI Request object.
+        request:  The FastAPI Request object.
+        settings: Application settings carrying ``trusted_proxy_ips``.
 
     Returns:
-        Client IP as string. Falls back to "unknown" if unavailable.
+        Client IP as string. Falls back to ``"unknown"`` if unavailable.
     """
-    forwarded_for = request.headers.get("X-Forwarded-For")
-    if forwarded_for:
-        # Take the leftmost (original client) IP from the chain
-        return forwarded_for.split(",")[0].strip()
-    if request.client:
-        return request.client.host
-    return "unknown"
+    if request.client is None:
+        return "unknown"
+
+    direct_ip = request.client.host
+
+    if direct_ip in settings.trusted_proxy_ips:
+        forwarded_for = request.headers.get("X-Forwarded-For")
+        if forwarded_for:
+            # Take the leftmost (original client) IP from the chain
+            return forwarded_for.split(",")[0].strip()
+
+    return direct_ip
 
 
 # ---------------------------------------------------------------------------

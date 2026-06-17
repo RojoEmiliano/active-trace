@@ -1,7 +1,7 @@
 """
 app/core/impersonation.py — ImpersonationContext dataclass and FastAPI dependency (C-05).
 
-Design (D-03 from design.md):
+Design (D-03 from design.md + fix-security-hardening):
   `get_current_user` is NOT modified — it retains its original signature and behavior,
   returning the real authenticated user from the JWT `sub` claim.
 
@@ -24,7 +24,9 @@ Design (D-03 from design.md):
 
   Security invariants:
     - The JWT signature was already verified by decode_token inside get_current_user.
-    - get_impersonation_context calls get_current_user internally — no re-verification.
+    - get_impersonation_context reads claims from request.state.jwt_claims (set by
+      get_current_user) — no re-decoding required, no dependency on Bearer header.
+    - This makes impersonation work for both Bearer tokens AND HttpOnly cookies (D-03).
     - If impersonated_id is present but the user doesn't exist or belongs to a
       different tenant → HTTP 403 (fail closed, not 404, to avoid leaking existence).
     - Cross-tenant impersonation is EXPLICITLY blocked by the tenant scope check.
@@ -34,16 +36,12 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
-from fastapi import Depends, HTTPException
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
-from app.core.security import decode_token
 from app.models.usuario import Usuario
-
-_bearer_scheme = HTTPBearer(auto_error=False)
 
 
 # ---------------------------------------------------------------------------
@@ -85,15 +83,16 @@ class ImpersonationContext:
 
 
 async def get_impersonation_context(
-    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    request: Request,
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> ImpersonationContext:
-    """Resolve the impersonation context from the Bearer JWT.
+    """Resolve the impersonation context from the verified JWT claims.
 
-    Calls get_current_user internally (via Depends) to get the actor.
-    Then reads the `impersonated_id` claim from the same JWT (no re-verification —
-    the signature was already checked by decode_token inside get_current_user).
+    Reads ``impersonated_id`` from ``request.state.jwt_claims`` — a dict that
+    ``get_current_user`` stores after decoding and verifying the token.  This
+    approach is token-transport-agnostic: it works whether the token arrived via
+    an Authorization: Bearer header or an HttpOnly cookie (D-03 fix).
 
     If `impersonated_id` is present:
       - Loads the Usuario from DB (same session, scoped to actor's tenant).
@@ -103,9 +102,9 @@ async def get_impersonation_context(
       - Returns ImpersonationContext(actor=current_user, impersonated=None).
 
     Args:
-        credentials: The Bearer token from the Authorization header.
+        request:      The current FastAPI Request (carries jwt_claims in state).
         current_user: The real authenticated user (from get_current_user).
-        session: The async database session.
+        session:      The async database session.
 
     Returns:
         ImpersonationContext with actor (always set) and impersonated (or None).
@@ -114,16 +113,10 @@ async def get_impersonation_context(
         HTTPException(401): Token absent or invalid (raised by get_current_user).
         HTTPException(403): impersonated_id present but user not found or wrong tenant.
     """
-    # Extract impersonated_id from JWT claims (token already verified by get_current_user)
-    impersonated_id_str: str | None = None
-
-    if credentials is not None:
-        try:
-            claims = decode_token(credentials.credentials)
-            impersonated_id_str = claims.get("impersonated_id")
-        except Exception:
-            # decode_token already raised in get_current_user; this is a safety guard
-            pass
+    # Read pre-verified claims from request.state (set by get_current_user).
+    # Defensive fallback to {} if state was not populated (e.g., unusual test setups).
+    claims: dict = getattr(request.state, "jwt_claims", {})
+    impersonated_id_str: str | None = claims.get("impersonated_id")
 
     if impersonated_id_str is None:
         # No impersonation active — return context with actor only

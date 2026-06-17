@@ -9,8 +9,9 @@ Tablas: roles, rol_permiso
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -53,9 +54,9 @@ class Rol(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftDeleteMixi
 class RolPermiso(Base):
     """Asociación m:n entre Rol (per-tenant) y Permiso (global).
 
-    La tabla tiene PK compuesta (rol_id, permiso_id). No usa soft-delete:
-    desasignar un permiso elimina físicamente la fila (es configuración,
-    no dato de negocio auditable).
+    La tabla tiene PK compuesta (rol_id, permiso_id). Usa soft-delete para
+    mantener la propiedad audit append-only: revocar un permiso no elimina la
+    fila sino que setea deleted_at.
     """
 
     __tablename__ = "rol_permiso"
@@ -74,4 +75,11 @@ class RolPermiso(Base):
         ForeignKey("permisos.id", ondelete="CASCADE"),
         primary_key=True,
         comment="FK a permisos.id",
+    )
+
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        default=None,
+        comment="Soft delete timestamp — NULL = activo",
     )

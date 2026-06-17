@@ -79,13 +79,22 @@ async def get_current_user(
 
     # Import here to avoid circular imports at module load time
     from app.repositories.usuario_repo import UsuarioRepository
+    from app.models.usuario import UsuarioEstado
 
     repo = UsuarioRepository(session, tenant_id)
     # Use get_by_id (tenant-scoped) — user must belong to the token's tenant
     user = await repo.get_by_id(user_id)
 
     if user is None:
-        raise HTTPException(status_code=401, detail="User not found or inactive")
+        raise HTTPException(status_code=401, detail="Token invalid or expired")
+
+    # D-02: reject inactive users mid-session — generic message (no leak about deactivation)
+    if user.estado != UsuarioEstado.activo:
+        raise HTTPException(status_code=401, detail="Token invalid or expired")
+
+    # D-03: save verified JWT claims to request.state so impersonation.py can read
+    # impersonated_id without re-decoding the token (agnostic of Bearer vs cookie)
+    request.state.jwt_claims = claims
 
     return user
 

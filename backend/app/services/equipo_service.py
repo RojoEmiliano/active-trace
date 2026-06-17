@@ -28,6 +28,9 @@ from app.models.materia import Materia
 from app.models.rol import Rol
 from app.models.usuario import Usuario
 from app.repositories.asignacion_repo import AsignacionRepository
+from app.repositories.carrera_repo import CarreraRepository
+from app.repositories.cohorte_repo import CohorteRepository
+from app.repositories.materia_repo import MateriaRepository
 from app.repositories.usuario_repo import UsuarioRepository
 from app.schemas.equipo import (
     EquipoAsignacionMasivaInput,
@@ -291,14 +294,16 @@ class EquipoService:
         carrera_id: uuid.UUID,
         cohorte_id: uuid.UUID,
     ) -> None:
-        mat = await self._session.get(Materia, materia_id)
-        if mat is None or mat.tenant_id != self._tenant_id:
+        # Use tenant-scoped repositories — no post-facto tenant_id check needed.
+        # The repo returns None for any entity that does not belong to this tenant.
+        mat = await MateriaRepository(self._session, self._tenant_id).get_by_id(materia_id)
+        if mat is None:
             raise HTTPException(status_code=404, detail="Materia destino no encontrada")
-        carr = await self._session.get(Carrera, carrera_id)
-        if carr is None or carr.tenant_id != self._tenant_id:
+        carr = await CarreraRepository(self._session, self._tenant_id).get_by_id(carrera_id)
+        if carr is None:
             raise HTTPException(status_code=404, detail="Carrera destino no encontrada")
-        coh = await self._session.get(Cohorte, cohorte_id)
-        if coh is None or coh.tenant_id != self._tenant_id:
+        coh = await CohorteRepository(self._session, self._tenant_id).get_by_id(cohorte_id)
+        if coh is None:
             raise HTTPException(status_code=404, detail="Cohorte destino no encontrada")
 
 

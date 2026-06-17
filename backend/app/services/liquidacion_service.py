@@ -220,11 +220,11 @@ class LiquidacionService:
                     ),
                 )
 
-            monto_base = Decimal(str(base.monto))
+            monto_base = base.monto
             monto_plus = Decimal("0")
             for cat_key, n_comisiones in n_por_categoria.items():
                 monto_plus += sum(
-                    Decimal(str(p.monto)) * n_comisiones
+                    p.monto * n_comisiones
                     for p in plus_vigentes
                     if p.rol == rol_nombre and p.grupo == cat_key
                 )
@@ -346,10 +346,10 @@ class LiquidacionService:
         rows = await self._liq_repo.get_by_periodo(cohorte_id, periodo)
 
         total_general = sum(
-            Decimal(str(r.total)) for r in rows if not r.excluido_por_factura
+            r.total for r in rows if not r.excluido_por_factura
         )
         total_nexo = sum(
-            Decimal(str(r.total)) for r in rows if r.es_nexo and not r.excluido_por_factura
+            r.total for r in rows if r.es_nexo and not r.excluido_por_factura
         )
 
         factura_repo = FacturaRepository(self._session, self._tenant_id)
@@ -369,20 +369,6 @@ class LiquidacionService:
 
     async def get_historial(self, cohorte_id: uuid.UUID) -> list[HistorialPeriodoOut]:
         """Retorna períodos únicos con estado consolidado (para historial)."""
-        # Busca todos los períodos de la cohorte sin filtrar deleted_at
-        stmt = (
-            select(
-                Asignacion.cohorte_id,
-            )
-            .where(
-                and_(
-                    Asignacion.tenant_id == self._tenant_id,
-                    Asignacion.cohorte_id == cohorte_id,
-                )
-            )
-            .limit(1)
-        )
-        # Usamos el repo de liquidacion directamente con query ad-hoc
         from sqlalchemy import distinct, text as sa_text
         from app.models.liquidacion import Liquidacion
 
@@ -419,7 +405,7 @@ class LiquidacionService:
         for p in periodos:
             liq_rows = await self._liq_repo.get_by_periodo(cohorte_id, p)
             periodos[p]["total"] = sum(
-                Decimal(str(r.total)) for r in liq_rows if not r.excluido_por_factura
+                r.total for r in liq_rows if not r.excluido_por_factura
             )
 
         return [

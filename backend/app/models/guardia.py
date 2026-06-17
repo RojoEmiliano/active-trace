@@ -8,6 +8,7 @@ Tabla: guardia
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -57,7 +58,7 @@ class Guardia(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftDelete
         default=None,
         comment="FK → Cohorte (opcional)",
     )
-    fecha_hora: Mapped[object] = mapped_column(
+    fecha_hora: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         comment="Fecha y hora de la guardia",

@@ -10,8 +10,9 @@ Tabla: usuario_roles
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import ForeignKey, Index
+from sqlalchemy import DateTime, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -40,4 +41,11 @@ class UsuarioRol(Base):
         ForeignKey("roles.id", ondelete="CASCADE"),
         primary_key=True,
         comment="FK a roles.id",
+    )
+
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        default=None,
+        comment="Soft delete timestamp — NULL = activo",
     )

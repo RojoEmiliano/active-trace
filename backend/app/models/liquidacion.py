@@ -19,6 +19,7 @@ from __future__ import annotations
 import enum
 import uuid
 from datetime import date
+from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
@@ -73,7 +74,7 @@ class SalarioBase(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftDe
         nullable=False,
         comment="Nombre del rol: PROFESOR, TUTOR, NEXO, COORDINADOR",
     )
-    monto: Mapped[float] = mapped_column(
+    monto: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
         nullable=False,
         comment="Monto base en moneda del tenant (> 0)",
@@ -132,7 +133,7 @@ class SalarioPlus(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftDe
         default=None,
         comment="Descripción legible del plus (opcional)",
     )
-    monto: Mapped[float] = mapped_column(
+    monto: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
         nullable=False,
         comment="Monto del plus por comisión (> 0)",
@@ -210,18 +211,18 @@ class Liquidacion(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftDe
         nullable=False,
         comment="Nombre del rol del docente al momento del cálculo",
     )
-    monto_base: Mapped[float] = mapped_column(
+    monto_base: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
         nullable=False,
         comment="Monto base aplicado (denormalizado para inmutabilidad histórica)",
     )
-    monto_plus: Mapped[float] = mapped_column(
+    monto_plus: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
         nullable=False,
         server_default="0",
         comment="Suma de todos los plus aplicados en el período",
     )
-    total: Mapped[float] = mapped_column(
+    total: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
         nullable=False,
         comment="monto_base + monto_plus (denormalizado)",

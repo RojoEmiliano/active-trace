@@ -11,7 +11,7 @@ Key design decisions:
 
 Running migrations:
     cd backend
-    alembic upgrade head       # apply all migrations
+    alembic upgrade heads      # apply all migrations (plural: this repo has a forked chain)
     alembic revision --autogenerate -m "add_tenant"   # generate new migration
 """
 import asyncio

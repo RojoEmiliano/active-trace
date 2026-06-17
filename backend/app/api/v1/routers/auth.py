@@ -124,7 +124,7 @@ async def login(
     cookies in addition to returning them in the response body. MFA challenges do
     not set cookies — the real tokens are set after /2fa/verify.
     """
-    ip = get_client_ip(request)
+    ip = get_client_ip(request, get_settings())
 
     # Rate limit check — before credential validation
     check_login_rate_limit(ip, body.email)

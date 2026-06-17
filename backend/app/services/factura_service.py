@@ -13,9 +13,9 @@ import uuid
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.usuario import Usuario
 from app.repositories.audit_repo import AuditRepository
 from app.repositories.factura_repo import FacturaRepository
+from app.repositories.usuario_repo import UsuarioRepository
 from app.models.factura import FacturaEstado
 from app.schemas.factura import FacturaConNombres, FacturaCreate, FacturaEstadoUpdate, FacturaOut
 
@@ -65,8 +65,8 @@ class FacturaService:
         Valida que el usuario sea facturador y que no exista una factura activa
         para el mismo (usuario_id, periodo).
         """
-        usuario = await self._session.get(Usuario, data.usuario_id)
-        if usuario is None or usuario.deleted_at is not None:
+        usuario = await UsuarioRepository(self._session, self._tenant_id).get_by_id(data.usuario_id)
+        if usuario is None:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Usuario no encontrado.",

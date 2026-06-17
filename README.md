@@ -28,6 +28,19 @@ npm run dev
 
 Ver `docker-compose.yml` para levantar el entorno completo con PostgreSQL.
 
+## Migraciones
+
+```bash
+# Desde el directorio backend/
+cd backend
+alembic -c alembic/alembic.ini upgrade heads   # plural obligatorio
+```
+
+> **Por qué `heads` (plural):** el historial de migraciones tiene una bifurcación entre
+> `009_liquidaciones` y `009_coloquios` que converge en `016`. Alembic exige `heads` (plural)
+> cuando hay más de un head activo en la cadena, aunque exista un merge posterior.
+> Usar `head` (singular) falla en entorno limpio con "Multiple head revisions".
+
 ## Documentación
 
 - `docs/ARQUITECTURA.md` — stack, clean architecture, estructura de directorios
