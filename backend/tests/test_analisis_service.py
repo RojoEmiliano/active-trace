@@ -7,11 +7,17 @@ Strict TDD:
   Task 7.4 — calcular_tps_sin_corregir: textual sin nota aparece, numérico NO aparece (RN-08)
   Task 7.5 — calcular_notas_finales: agrupación y promedio correcto
   Task 7.6 — get_monitor_seguimiento: tutor ve solo sus alumnos, filtro de fechas solo para COORD
+
+fix-analisis-atrasados:
+  Bug 1 — Precisión numérica en _es_aprobado: Decimal(str(x)) >= Decimal(str(y))
+  Bug 2 — Resolución de umbral no determinística: asignacion_id opcional en _get_umbral_defaults
 """
 from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timezone
+from decimal import Decimal
+from unittest.mock import MagicMock
 
 import pytest
 import pytest_asyncio
@@ -850,3 +856,213 @@ class TestReglasBizTextual:
 
         # Con umbral custom 80, nota 70 → atrasado
         assert any(a.entrada_padron_id == ep.id for a in atrasados)
+
+
+# ---------------------------------------------------------------------------
+# fix-analisis-atrasados Bug 1: Precisión numérica en _es_aprobado
+# Strict TDD: RED → GREEN → TRIANGULATE → REFACTOR
+# ---------------------------------------------------------------------------
+
+
+def _make_cal_mock(nota_numerica=None, nota_textual=None):
+    """Crea un mock de Calificacion con los atributos necesarios para _es_aprobado."""
+    cal = MagicMock()
+    cal.nota_numerica = nota_numerica
+    cal.nota_textual = nota_textual
+    return cal
+
+
+class TestEsAprobadoPrecisionNumerica:
+    """
+    Bug 1 — Precisión numérica: _es_aprobado debe normalizar con Decimal(str(x)).
+    Tests de unidad pura — no requieren DB.
+    """
+
+    def test_nota_exactamente_igual_al_umbral_es_aprobado(self):
+        """RED 2.1: nota_numerica=Decimal('60.0') con umbral=60 → True (aprobado)."""
+        from app.services.analisis_service import _es_aprobado
+
+        cal = _make_cal_mock(nota_numerica=Decimal("60.0"))
+        assert _es_aprobado(cal, 60, []) is True
+
+    def test_nota_justo_debajo_del_umbral_es_atrasado(self):
+        """RED 2.2: nota_numerica=Decimal('59.99') con umbral=60 → False (atrasado)."""
+        from app.services.analisis_service import _es_aprobado
+
+        cal = _make_cal_mock(nota_numerica=Decimal("59.99"))
+        assert _es_aprobado(cal, 60, []) is False
+
+    def test_borde_de_imprecision_inferior_es_atrasado(self):
+        """TRIANGULATE 2.5: Decimal('59.9999999') con umbral=60 → False."""
+        from app.services.analisis_service import _es_aprobado
+
+        cal = _make_cal_mock(nota_numerica=Decimal("59.9999999"))
+        assert _es_aprobado(cal, 60, []) is False
+
+    def test_borde_superior_al_umbral_es_aprobado(self):
+        """TRIANGULATE 2.6: Decimal('60.0001') con umbral=60 → True."""
+        from app.services.analisis_service import _es_aprobado
+
+        cal = _make_cal_mock(nota_numerica=Decimal("60.0001"))
+        assert _es_aprobado(cal, 60, []) is True
+
+    def test_float_exactamente_en_umbral_es_aprobado(self):
+        """TRIANGULATE extra: float 60.0 con umbral=60 → True (vía str normalization)."""
+        from app.services.analisis_service import _es_aprobado
+
+        cal = _make_cal_mock(nota_numerica=60.0)
+        assert _es_aprobado(cal, 60, []) is True
+
+    def test_float_debajo_del_umbral_es_atrasado(self):
+        """TRIANGULATE extra: float 59.5 con umbral=60 → False."""
+        from app.services.analisis_service import _es_aprobado
+
+        cal = _make_cal_mock(nota_numerica=59.5)
+        assert _es_aprobado(cal, 60, []) is False
+
+
+# ---------------------------------------------------------------------------
+# fix-analisis-atrasados Bug 2: Resolución de umbral por asignacion_id
+# Strict TDD: RED → GREEN → TRIANGULATE → REFACTOR
+# ---------------------------------------------------------------------------
+
+
+class TestGetUmbralDefaultsConAsignacionId:
+    """
+    Bug 2 — Resolución de umbral no determinística.
+    Tests de integración: requieren DB real.
+    """
+
+    @pytest.mark.asyncio
+    async def test_umbral_resuelto_para_asignacion_especifica(self, db_session, base_ctx):
+        """RED 3.1: con asignacion_id pasado y UmbralMateria existente, retorna umbral de esa asignación."""
+        from app.models.umbral_materia import UmbralMateria
+        from app.services.analisis_service import AnalisisService
+
+        t = base_ctx["tenant"]
+        mat = base_ctx["mat"]
+        coh = base_ctx["coh"]
+        asig = base_ctx["asig"]
+
+        umbral = UmbralMateria(
+            tenant_id=t.id, asignacion_id=asig.id, materia_id=mat.id,
+            umbral_pct=75, valores_aprobatorios=["Aprobado"],
+        )
+        db_session.add(umbral)
+        await db_session.commit()
+
+        service = AnalisisService(db_session, t.id)
+        umbral_pct, valores = await service._get_umbral_defaults(mat.id, coh.id, asignacion_id=asig.id)
+
+        assert umbral_pct == 75
+        assert "Aprobado" in valores
+
+    @pytest.mark.asyncio
+    async def test_dos_docentes_diferentes_umbrales_doc_a_usa_su_umbral(self, db_session, base_ctx):
+        """RED 3.2: DocA umbral=60, DocB umbral=70; llamar con asignacion_id=docA → evalúa con 60."""
+        from app.core.security import compute_email_lookup_hash, hash_password
+        from app.models.asignacion import Asignacion
+        from app.models.rol import Rol
+        from app.models.umbral_materia import UmbralMateria
+        from app.models.usuario import Usuario
+        from app.services.analisis_service import AnalisisService
+
+        t = base_ctx["tenant"]
+        mat = base_ctx["mat"]
+        coh = base_ctx["coh"]
+        asig_a = base_ctx["asig"]  # DocA (ya creado)
+        actor = base_ctx["actor"]
+
+        # Crear DocB con su asignación
+        email_b = f"docb-{uuid.uuid4().hex[:8]}@t.com"
+        doc_b = Usuario(
+            email=email_b, email_lookup_hash=compute_email_lookup_hash(email_b),
+            password_hash=hash_password("P!"), tenant_id=t.id,
+        )
+        db_session.add(doc_b)
+        await db_session.flush()
+
+        rol = base_ctx["rol"]
+        asig_b = Asignacion(
+            tenant_id=t.id, usuario_id=doc_b.id, rol_id=rol.id,
+            materia_id=mat.id, cohorte_id=coh.id, desde=date.today(),
+        )
+        db_session.add(asig_b)
+        await db_session.flush()
+
+        # DocA umbral=60, DocB umbral=70
+        umbral_a = UmbralMateria(
+            tenant_id=t.id, asignacion_id=asig_a.id, materia_id=mat.id,
+            umbral_pct=60, valores_aprobatorios=[],
+        )
+        umbral_b = UmbralMateria(
+            tenant_id=t.id, asignacion_id=asig_b.id, materia_id=mat.id,
+            umbral_pct=70, valores_aprobatorios=[],
+        )
+        db_session.add(umbral_a)
+        db_session.add(umbral_b)
+
+        # Crear padrón + alumno con nota=65 (aprobado para DocA@60, atrasado para DocB@70)
+        vp = await _make_version_padron(db_session, t.id, mat.id, coh.id, actor.id)
+        ep = await _make_entrada_padron(db_session, t.id, vp.id, nombre="Liminal", apellidos="65pts")
+        await _make_calificacion(db_session, t.id, ep.id, mat.id, asig_a.id, actividad="TP1", nota_num=65.0, aprobado=True)
+        await db_session.commit()
+
+        service = AnalisisService(db_session, t.id)
+        # Con asignacion_id de DocA (umbral=60): alumno con 65 NO debe estar atrasado
+        atrasados = await service.calcular_atrasados(mat.id, coh.id, asignacion_id=asig_a.id)
+
+        assert not any(a.entrada_padron_id == ep.id for a in atrasados), (
+            "El alumno con nota 65 no debería estar atrasado evaluado con umbral 60 de DocA"
+        )
+
+    @pytest.mark.asyncio
+    async def test_sin_asignacion_id_comportamiento_legacy(self, db_session, base_ctx):
+        """TRIANGULATE 3.6: sin asignacion_id → comportamiento legacy preservado, sin errores."""
+        from app.services.analisis_service import AnalisisService
+
+        t = base_ctx["tenant"]
+        mat = base_ctx["mat"]
+        coh = base_ctx["coh"]
+        asig = base_ctx["asig"]
+        actor = base_ctx["actor"]
+
+        vp = await _make_version_padron(db_session, t.id, mat.id, coh.id, actor.id)
+        ep = await _make_entrada_padron(db_session, t.id, vp.id, nombre="Legacy", apellidos="Test")
+        await _make_calificacion(db_session, t.id, ep.id, mat.id, asig.id, actividad="TP1", nota_num=80.0, aprobado=True)
+        await db_session.commit()
+
+        service = AnalisisService(db_session, t.id)
+        # Sin asignacion_id: debe funcionar igual que antes (sin romper)
+        atrasados = await service.calcular_atrasados(mat.id, coh.id)
+
+        assert isinstance(atrasados, list)
+        # Nota 80 >= 60 (default): no atrasado
+        assert not any(a.entrada_padron_id == ep.id for a in atrasados)
+
+    @pytest.mark.asyncio
+    async def test_asignacion_id_sin_umbral_configurado_usa_defaults(self, db_session, base_ctx):
+        """TRIANGULATE 3.7: asignacion_id pasado pero sin UmbralMateria → usa defaults (umbral_pct=60)."""
+        from app.services.analisis_service import AnalisisService
+
+        t = base_ctx["tenant"]
+        mat = base_ctx["mat"]
+        coh = base_ctx["coh"]
+        asig = base_ctx["asig"]
+        actor = base_ctx["actor"]
+
+        # No crear UmbralMateria para esta asignación → usará defaults
+        vp = await _make_version_padron(db_session, t.id, mat.id, coh.id, actor.id)
+        ep = await _make_entrada_padron(db_session, t.id, vp.id, nombre="DefUmbral", apellidos="Test")
+        # Nota 70 >= 60 (default): aprobado
+        await _make_calificacion(db_session, t.id, ep.id, mat.id, asig.id, actividad="TP1", nota_num=70.0, aprobado=True)
+        await db_session.commit()
+
+        service = AnalisisService(db_session, t.id)
+        umbral_pct, valores = await service._get_umbral_defaults(mat.id, coh.id, asignacion_id=asig.id)
+
+        # Sin UmbralMateria configurado → defaults
+        assert umbral_pct == 60
+        # Nota 70 con umbral 60 → no atrasado
+        atrasados = await service.calcular_atrasados(mat.id, coh.id, asignacion_id=asig.id)
+        assert not any(a.entrada_padron_id == ep.id for a in atrasados)

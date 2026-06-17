@@ -42,13 +42,20 @@ router = APIRouter(prefix="/api/v1/analisis", tags=["analisis"])
 async def get_atrasados(
     materia_id: uuid.UUID = Query(...),
     cohorte_id: uuid.UUID = Query(...),
+    asignacion_id: uuid.UUID | None = Query(default=None),
     _: None = Depends(require_permission("atrasados:ver")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[AlumnoAtrasadoSchema]:
-    """Calcula alumnos atrasados según RN-06 (actividades faltantes o nota < umbral)."""
+    """Calcula alumnos atrasados según RN-06 (actividades faltantes o nota < umbral).
+
+    El parámetro opcional `asignacion_id` permite seleccionar el umbral de una asignación
+    específica. Si se omite, se aplica el primer umbral encontrado (comportamiento legacy,
+    retrocompatible). El frontend debería proveer `asignacion_id` cuando lo conoce para
+    garantizar resultados determinísticos en escenarios multi-docente.
+    """
     service = AnalisisService(session, current_user.tenant_id)
-    return await service.calcular_atrasados(materia_id, cohorte_id)
+    return await service.calcular_atrasados(materia_id, cohorte_id, asignacion_id=asignacion_id)
 
 
 @router.get("/ranking", response_model=list[RankingItemSchema])

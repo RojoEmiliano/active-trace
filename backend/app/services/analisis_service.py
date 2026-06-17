@@ -15,6 +15,7 @@ from __future__ import annotations
 import uuid
 from collections import defaultdict
 from datetime import date
+from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,19 +48,27 @@ class AnalisisService:
         self,
         materia_id: uuid.UUID,
         cohorte_id: uuid.UUID,
+        asignacion_id: uuid.UUID | None = None,
     ) -> list[AlumnoAtrasadoSchema]:
         """Calcula alumnos atrasados según RN-06.
 
         Un alumno está atrasado si:
           - Tiene actividades en el padrón pero sin calificación registrada (faltante), O
           - Tiene nota registrada pero inferior al umbral configurado (insuficiente).
+
+        Args:
+            materia_id: ID de la materia.
+            cohorte_id: ID de la cohorte.
+            asignacion_id: Si se provee, usa el umbral de esa asignación específica.
+                Si no se provee, aplica el primer umbral disponible (comportamiento legacy,
+                no determinístico en escenarios multi-docente).
         """
         entradas = await self._repo.get_entradas_padron_by_materia_cohorte(materia_id, cohorte_id)
         calificaciones = await self._repo.get_calificaciones_by_materia_cohorte(materia_id, cohorte_id)
 
-        # Umbral: si hay múltiples asignaciones, usar el primer umbral disponible
-        # (en MVP, scope es por asignación; aquí usamos el umbral de la primera asig encontrada)
-        umbral_pct, valores_aprobatorios = await self._get_umbral_defaults(materia_id, cohorte_id)
+        umbral_pct, valores_aprobatorios = await self._get_umbral_defaults(
+            materia_id, cohorte_id, asignacion_id=asignacion_id
+        )
 
         # Actividades conocidas del sistema para esta materia+cohorte
         todas_actividades: set[str] = {c.actividad for c in calificaciones}
@@ -341,12 +350,34 @@ class AnalisisService:
         self,
         materia_id: uuid.UUID,
         cohorte_id: uuid.UUID,
+        asignacion_id: uuid.UUID | None = None,
     ) -> tuple[int, list[str]]:
-        """Obtiene umbral_pct y valores_aprobatorios de la primera asignación disponible."""
+        """Obtiene umbral_pct y valores_aprobatorios para una materia+cohorte.
+
+        Args:
+            materia_id: ID de la materia.
+            cohorte_id: ID de la cohorte.
+            asignacion_id: Si se provee, consulta el UmbralMateria de esa asignación
+                directamente (determinístico). Si no hay umbral configurado para ella,
+                retorna los valores default.
+                Si es None, aplica el fallback legacy: busca la primera asignación
+                disponible para la materia+cohorte (no determinístico en escenarios
+                multi-docente — comportamiento MVP documentado).
+
+        Returns:
+            Tuple (umbral_pct, valores_aprobatorios).
+        """
+        if asignacion_id is not None:
+            # Ruta determinística: umbral de la asignación específica
+            umbral = await self._repo.get_umbral_by_asignacion(asignacion_id)
+            if umbral:
+                return umbral.umbral_pct, umbral.valores_aprobatorios
+            return _DEFAULT_UMBRAL_PCT, list(_DEFAULT_VALORES_APROBATORIOS)
+
+        # Legacy fallback: primer umbral disponible (no determinístico si hay múltiples asignaciones)
         from sqlalchemy import select
         from app.models.asignacion import Asignacion
 
-        # Buscar primera asignación activa para esta materia+cohorte
         stmt = select(Asignacion.id).where(
             Asignacion.tenant_id == self._tenant_id,
             Asignacion.materia_id == materia_id,
@@ -373,9 +404,15 @@ def _es_aprobado(
     umbral_pct: int,
     valores_aprobatorios: list[str],
 ) -> bool:
-    """Evalúa si una Calificacion es aprobada según el umbral."""
+    """Evalúa si una Calificacion es aprobada según el umbral.
+
+    La comparación numérica normaliza ambos operandos a Decimal(str(x)) para
+    evitar errores de representación de punto flotante cuando nota_numerica
+    proviene de una columna NUMERIC o de una fuente float upstream.
+    Un alumno con nota exactamente igual al umbral es considerado aprobado.
+    """
     if cal.nota_numerica is not None:
-        return cal.nota_numerica >= umbral_pct
+        return Decimal(str(cal.nota_numerica)) >= Decimal(str(umbral_pct))
     if cal.nota_textual is not None:
         return cal.nota_textual.strip() in valores_aprobatorios
     return False
