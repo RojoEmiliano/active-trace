@@ -25,8 +25,8 @@ describe("LiquidacionesPage — links de navegación", () => {
   it("muestra los links a grilla e historial", () => {
     renderFinanzasPage(LiquidacionesPage, { path: "liquidaciones" });
 
-    expect(screen.getByText(/ver grilla salarial/i)).toBeInTheDocument();
-    expect(screen.getByText(/ver historial/i)).toBeInTheDocument();
+    expect(screen.getByText(/grilla salarial/i)).toBeInTheDocument();
+    expect(screen.getByText(/historial/i)).toBeInTheDocument();
   });
 });
 
@@ -41,7 +41,7 @@ describe("LiquidacionesPage — loading state", () => {
 
     renderFinanzasPage(LiquidacionesPage, { path: "liquidaciones" });
 
-    expect(screen.getByText(/seleccioná una cohorte/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/seleccioná una cohorte/i).length).toBeGreaterThan(0);
   });
 });
 

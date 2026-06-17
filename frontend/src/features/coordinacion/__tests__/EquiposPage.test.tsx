@@ -18,7 +18,7 @@ describe("EquiposPage — happy path", () => {
     renderCoordinacionPage(EquiposPage, { path: "equipos" });
 
     await waitFor(() => {
-      expect(screen.getByText("u1")).toBeInTheDocument();
+      expect(screen.getByText(/Apellido1/)).toBeInTheDocument();
     });
 
     expect(screen.getByText("r1")).toBeInTheDocument();
