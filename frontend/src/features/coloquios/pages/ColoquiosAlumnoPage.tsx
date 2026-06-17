@@ -13,10 +13,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
   useCancelarReserva,
+  useConvocatoriasAlumno,
   useMisReservas,
   useReservarTurno,
 } from "../hooks/useColoquiosAlumno";
-import { useConvocatorias } from "../../coordinacion/coloquios/hooks/useColoquios";
 
 const reservaSchema = z.object({
   evaluacion_id: z.string().uuid("Seleccionar una convocatoria"),
@@ -30,7 +30,7 @@ const RESERVA_ACTIVA_KEY = "Activa";
 export function ColoquiosAlumnoPage() {
   const { data: reservas, isLoading, isError, refetch } = useMisReservas();
   const { data: convocatorias = [], isLoading: loadingConvocatorias } =
-    useConvocatorias();
+    useConvocatoriasAlumno();
   const cancelarMutation = useCancelarReserva();
   const reservarMutation = useReservarTurno();
 

@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
-from app.core.permissions import require_permission
+from app.core.permissions import require_any_permission, require_permission
 from app.models.usuario import Usuario
 from app.schemas.coloquio import (
     AlumnosImportPayload,
@@ -59,11 +59,11 @@ async def crear_convocatoria(
 
 @router.get("/convocatorias", response_model=list[ConvocatoriaOut])
 async def listar_convocatorias(
-    _: None = Depends(require_permission("coloquios:gestionar")),
+    _: None = Depends(require_any_permission("coloquios:gestionar", "coloquios:reservar")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[ConvocatoriaOut]:
-    """Lista convocatorias activas del tenant con métricas operativas."""
+    """Lista convocatorias activas del tenant. Accesible a coordinadores (gestionar) y alumnos (reservar)."""
     service = ColoquioService(session, current_user.tenant_id)
     return await service.listar_convocatorias()
 

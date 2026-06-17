@@ -9,8 +9,17 @@ import {
   getMisReservas,
   reservarTurno,
 } from "../services/coloquioAlumnoService";
+import { getConvocatorias } from "../../coordinacion/coloquios/services/coloquiosService";
 
 const MIS_RESERVAS_KEY = ["mis-reservas-coloquio"] as const;
+const CONVOCATORIAS_ALUMNO_KEY = ["coloquios", "convocatorias-alumno"] as const;
+
+export function useConvocatoriasAlumno() {
+  return useQuery({
+    queryKey: CONVOCATORIAS_ALUMNO_KEY,
+    queryFn: getConvocatorias,
+  });
+}
 
 export function useMisReservas() {
   return useQuery({
