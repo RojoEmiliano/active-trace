@@ -62,8 +62,8 @@ class UsuarioService:
             raise HTTPException(status_code=404, detail="Usuario no encontrado")
         return u
 
-    async def listar(self, estado: UsuarioEstado | None = None) -> list[Usuario]:
-        return await self._repo.list_by_estado(estado)
+    async def listar(self, estado: UsuarioEstado | None = None, search: str | None = None) -> list[Usuario]:
+        return await self._repo.list_by_estado(estado, search)
 
     async def actualizar(
         self, usuario_id: uuid.UUID, body: UsuarioUpdate, actor_id: uuid.UUID

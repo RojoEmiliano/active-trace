@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
-from app.core.permissions import require_permission
+from app.core.permissions import require_any_permission, require_permission
 from app.models.materia import MateriaEstado
 from app.models.usuario import Usuario
 from app.schemas.materia import MateriaCreate, MateriaRead, MateriaUpdate
@@ -63,7 +63,7 @@ async def listar_materias(
         default=None,
         description="Filtrar por estado: Activa o Inactiva",
     ),
-    _: None = Depends(require_permission("estructura:gestionar")),
+    _: None = Depends(require_any_permission("estructura:gestionar", "equipos:asignar", "coloquios:gestionar", "guardias:registrar", "calificaciones:importar", "atrasados:ver")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[MateriaRead]:

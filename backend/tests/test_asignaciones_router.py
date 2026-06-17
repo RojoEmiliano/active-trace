@@ -197,7 +197,7 @@ async def test_crear_asignacion_exitosa(db_session, tenant, rol, http_client):
     assert resp.status_code == 201
     data = resp.json()
     assert data["usuario_id"] == str(target.id)
-    assert data["estado_vigencia"] == "Vigente"
+    assert data["estado_vigencia"] == "vigente"
 
 
 @pytest.mark.asyncio

@@ -26,7 +26,7 @@ router = APIRouter(prefix="/api/v1/umbral", tags=["umbral"])
 @router.get("/", response_model=UmbralMateriaRead)
 async def get_umbral(
     asignacion_id: uuid.UUID = Query(...),
-    _: None = Depends(require_permission("calificaciones:ver")),
+    _: None = Depends(require_permission("calificaciones:importar")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> UmbralMateriaRead:

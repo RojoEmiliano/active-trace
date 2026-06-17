@@ -83,7 +83,8 @@ class Calificacion(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftD
         comment="Derivado: nota_numerica >= umbral OR nota_textual IN valores_aprobatorios",
     )
     origen: Mapped[OrigenCalificacion] = mapped_column(
-        Enum(OrigenCalificacion, name="origen_calificacion", create_type=False),
+        Enum(OrigenCalificacion, name="origen_calificacion", create_type=False,
+             values_callable=lambda x: [e.value for e in x]),
         nullable=False,
         default=OrigenCalificacion.importado,
         comment="Importado desde LMS o ingresado manualmente",

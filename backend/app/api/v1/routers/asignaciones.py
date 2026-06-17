@@ -24,6 +24,18 @@ from app.services.asignacion_service import AsignacionService
 router = APIRouter(prefix="/api/v1/asignaciones", tags=["asignaciones"])
 
 
+@router.get("/me", response_model=list[AsignacionRead], status_code=status.HTTP_200_OK)
+async def mis_asignaciones(
+    current_user: Usuario = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[AsignacionRead]:
+    """Retorna las asignaciones vigentes del usuario autenticado."""
+    from app.repositories.asignacion_repo import AsignacionRepository
+    repo = AsignacionRepository(session, current_user.tenant_id)
+    asignaciones = await repo.list_vigentes(usuario_id=current_user.id)
+    return [AsignacionRead.model_validate(a) for a in asignaciones]
+
+
 @router.post("/", response_model=AsignacionRead, status_code=status.HTTP_201_CREATED)
 async def crear_asignacion(
     body: AsignacionCreate,

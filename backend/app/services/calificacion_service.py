@@ -73,7 +73,7 @@ class CalificacionService:
         for fila in filas:
             email = fila["email"]
             lookup_hash = _email_hash(email)
-            ep = await self._ep_repo.get_by_hash(lookup_hash)
+            ep = await self._ep_repo.get_by_hash_for_materia(lookup_hash, materia_id)
             entrada_padron_id = ep.id if ep else None
 
             for nombre_act in seleccionadas:
@@ -142,7 +142,7 @@ class CalificacionService:
         for fila in filas:
             email = fila["email"]
             lookup_hash = _email_hash(email)
-            ep = await self._ep_repo.get_by_hash(lookup_hash)
+            ep = await self._ep_repo.get_by_hash_for_materia(lookup_hash, materia_id)
             ep_id = str(ep.id) if ep else None
 
             for actividad, valor in fila.items():

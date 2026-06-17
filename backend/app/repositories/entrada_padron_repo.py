@@ -3,7 +3,8 @@ app/repositories/entrada_padron_repo.py — Repository de EntradaPadron (C-09).
 
 Tenant-scoped. Operaciones sobre entradas del padrón:
   - list_by_version: entradas de una versión específica
-  - get_by_hash: busca por email_lookup_hash en el tenant
+  - get_by_hash: busca por email_lookup_hash en el tenant (sin filtrar por materia)
+  - get_by_hash_for_materia: busca por email_lookup_hash filtrando por materia via version_padron
   - vaciar_tripleta: soft-delete de todas las entradas de (materia, cohorte)
   - save_all: persistir múltiples entradas de una vez
 """
@@ -15,6 +16,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.entrada_padron import EntradaPadron
+from app.models.version_padron import VersionPadron
 from app.repositories.base import BaseRepository
 
 
@@ -40,6 +42,27 @@ class EntradaPadronRepository(BaseRepository[EntradaPadron]):
         result = await self._session.execute(stmt)
         return result.scalars().first()
 
+    async def get_by_hash_for_materia(
+        self, email_hash: str, materia_id: uuid.UUID
+    ) -> EntradaPadron | None:
+        """Busca por email_lookup_hash restringiendo al padrón de la materia indicada.
+
+        Evita que un alumno presente en múltiples materias resuelva al padrón
+        incorrecto cuando el tenant reutiliza los mismos emails en distintas materias.
+        """
+        stmt = (
+            select(EntradaPadron)
+            .join(VersionPadron, EntradaPadron.version_id == VersionPadron.id)
+            .where(
+                EntradaPadron.tenant_id == self._tenant_id,
+                EntradaPadron.email_lookup_hash == email_hash,
+                EntradaPadron.deleted_at.is_(None),
+                VersionPadron.materia_id == materia_id,
+            )
+        )
+        result = await self._session.execute(stmt)
+        return result.scalars().first()
+
     async def vaciar_tripleta(
         self,
         materia_id: uuid.UUID,
@@ -48,8 +71,6 @@ class EntradaPadronRepository(BaseRepository[EntradaPadron]):
         from datetime import datetime, timezone
 
         from sqlalchemy import select as sel
-
-        from app.models.version_padron import VersionPadron
 
         version_ids_stmt = sel(VersionPadron.id).where(
             VersionPadron.tenant_id == self._tenant_id,

@@ -137,7 +137,7 @@ class AuditRepository:
             materia_ids=materia_ids,
         )
         if accion is not None:
-            stmt = stmt.where(AuditLog.accion == accion)
+            stmt = stmt.where(func.lower(AuditLog.accion) == accion.lower())
 
         # Total count
         count_stmt = select(func.count()).select_from(stmt.subquery())

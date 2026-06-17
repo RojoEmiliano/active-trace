@@ -41,12 +41,13 @@ async def crear_usuario(
 @router.get("/", response_model=list[UsuarioRead], status_code=status.HTTP_200_OK)
 async def listar_usuarios(
     estado: UsuarioEstado | None = Query(default=None),
-    _: None = Depends(require_any_permission("usuarios:gestionar", "facturas:gestionar", "liquidaciones:operar")),
+    search: str | None = Query(default=None, max_length=100),
+    _: None = Depends(require_any_permission("usuarios:gestionar", "facturas:gestionar", "liquidaciones:operar", "equipos:asignar")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[UsuarioRead]:
     service = UsuarioService(session, current_user.tenant_id)
-    usuarios = await service.listar(estado=estado)
+    usuarios = await service.listar(estado=estado, search=search)
     return [UsuarioRead.model_validate(u) for u in usuarios]
 
 

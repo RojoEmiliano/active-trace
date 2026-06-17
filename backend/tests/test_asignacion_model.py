@@ -140,43 +140,53 @@ async def test_asignacion_persists_with_defaults(migrated_session, tenant, usuar
 
 
 def test_estado_vigencia_vigente_hasta_none():
-    """GREEN: hasta=None → Vigente independientemente de la fecha."""
+    """GREEN: hasta=None → vigente independientemente de la fecha."""
     from app.models.asignacion import Asignacion
 
     a = Asignacion()
     a.desde = date.today() - timedelta(days=10)
     a.hasta = None
-    assert a.estado_vigencia == "Vigente"
+    assert a.estado_vigencia == "vigente"
 
 
 def test_estado_vigencia_vigente_hasta_futuro():
-    """TRIANGULATE: hasta en el futuro → Vigente."""
+    """TRIANGULATE: hasta en el futuro → vigente."""
     from app.models.asignacion import Asignacion
 
     a = Asignacion()
     a.desde = date.today() - timedelta(days=5)
     a.hasta = date.today() + timedelta(days=30)
-    assert a.estado_vigencia == "Vigente"
+    assert a.estado_vigencia == "vigente"
 
 
 def test_estado_vigencia_vencida_hasta_pasado():
-    """TRIANGULATE: hasta en el pasado → Vencida."""
+    """TRIANGULATE: hasta en el pasado → vencida."""
     from app.models.asignacion import Asignacion
 
     a = Asignacion()
     a.desde = date(2024, 1, 1)
     a.hasta = date(2024, 6, 30)
-    assert a.estado_vigencia == "Vencida"
+    assert a.estado_vigencia == "vencida"
 
 
 def test_estado_vigencia_vigente_hoy_exacto():
-    """TRIANGULATE: hasta == hoy → todavía Vigente."""
+    """TRIANGULATE: hasta == hoy → todavía vigente."""
     from app.models.asignacion import Asignacion
 
     a = Asignacion()
     a.desde = date.today() - timedelta(days=1)
     a.hasta = date.today()
-    assert a.estado_vigencia == "Vigente"
+    assert a.estado_vigencia == "vigente"
+
+
+def test_estado_vigencia_futura():
+    """TRIANGULATE: desde en el futuro → futura."""
+    from app.models.asignacion import Asignacion
+
+    a = Asignacion()
+    a.desde = date.today() + timedelta(days=10)
+    a.hasta = None
+    assert a.estado_vigencia == "futura"
 
 
 # ---------------------------------------------------------------------------

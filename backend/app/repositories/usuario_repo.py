@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.usuario import Usuario, UsuarioEstado
@@ -74,15 +74,23 @@ class UsuarioRepository(BaseRepository[Usuario]):
         return result.scalar_one_or_none()
 
     async def list_by_estado(
-        self, estado: UsuarioEstado | None = None
+        self, estado: UsuarioEstado | None = None, search: str | None = None
     ) -> list[Usuario]:
-        """List active users of this tenant, optionally filtered by estado."""
+        """List active users of this tenant, optionally filtered by estado and name search."""
         stmt = select(Usuario).where(
             Usuario.tenant_id == self._tenant_id,
             Usuario.deleted_at.is_(None),
         )
         if estado is not None:
             stmt = stmt.where(Usuario.estado == estado)
+        if search:
+            term = f"%{search}%"
+            stmt = stmt.where(
+                or_(
+                    Usuario.nombre.ilike(term),
+                    Usuario.apellidos.ilike(term),
+                )
+            )
         result = await self._session.execute(stmt)
         return list(result.scalars().all())
 

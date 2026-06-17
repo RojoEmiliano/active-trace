@@ -115,16 +115,13 @@ class Asignacion(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftDel
 
     @property
     def estado_vigencia(self) -> str:
-        """Devuelve 'Vigente' o 'Vencida' según las fechas desde/hasta.
-
-        Una asignación es Vigente si:
-          - desde <= hoy Y (hasta es None O hasta >= hoy)
-        Es Vencida si hasta < hoy.
-        """
+        """Devuelve 'vigente', 'vencida' o 'futura' según las fechas desde/hasta."""
         hoy = date.today()
+        if self.desde > hoy:
+            return "futura"
         if self.hasta is not None and self.hasta < hoy:
-            return "Vencida"
-        return "Vigente"
+            return "vencida"
+        return "vigente"
 
     def __repr__(self) -> str:
         return (
