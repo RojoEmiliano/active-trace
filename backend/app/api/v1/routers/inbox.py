@@ -16,13 +16,14 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.usuario import Usuario
 from app.schemas.inbox import (
+    DestinatarioRead,
     HiloCreateRequest,
     HiloResponse,
     MensajeCreateRequest,
@@ -31,6 +32,34 @@ from app.schemas.inbox import (
 from app.services.inbox_service import InboxService
 
 router = APIRouter(prefix="/api/v1/inbox", tags=["inbox"])
+
+
+@router.get("/destinatarios", response_model=list[DestinatarioRead])
+async def buscar_destinatarios(
+    search: str = Query(default="", min_length=2, max_length=100),
+    current_user: Usuario = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[DestinatarioRead]:
+    """Busca usuarios del tenant por nombre/apellido para el autocomplete de destinatarios.
+
+    Accesible a cualquier usuario autenticado — no requiere permiso adicional.
+    Solo expone datos no sensibles (id, nombre, apellidos, email descifrado).
+    """
+    from app.repositories.usuario_repo import UsuarioRepository
+    from app.services.usuario_service import UsuarioService
+
+    service = UsuarioService(session, current_user.tenant_id)
+    usuarios = await service.listar(search=search)
+    return [
+        DestinatarioRead(
+            id=u.id,
+            nombre=u.nombre,
+            apellidos=u.apellidos,
+            email=u.email,
+        )
+        for u in usuarios
+        if u.id != current_user.id
+    ]
 
 
 @router.get("", response_model=list[HiloResponse])

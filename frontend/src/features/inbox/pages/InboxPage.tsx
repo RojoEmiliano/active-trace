@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/features/auth/hooks/useSession";
-import { useUsuariosAdmin } from "@/shared/hooks";
 import {
   useHilosQuery,
   useCreateHilo,
   useReplyMensaje,
   useMarcarLeido,
+  useDestinatarios,
 } from "../hooks/useInbox";
 import type { HiloData, MensajeData } from "../services/inboxService";
 
@@ -151,7 +151,6 @@ interface DestinatarioChip {
 
 interface NuevoHiloFormProps {
   userId: string;
-  puedeVerUsuarios: boolean;
   onCrear: (asunto: string, cuerpo: string, destinatarios: string[]) => void;
   isCreating: boolean;
   onCancelar: () => void;
@@ -159,7 +158,6 @@ interface NuevoHiloFormProps {
 
 function NuevoHiloForm({
   userId,
-  puedeVerUsuarios,
   onCrear,
   isCreating,
   onCancelar,
@@ -176,10 +174,7 @@ function NuevoHiloForm({
     return () => clearTimeout(t);
   }, [busqueda]);
 
-  const { data: resultados, isFetching } = useUsuariosAdmin(
-    { search: debouncedBusqueda },
-    puedeVerUsuarios && debouncedBusqueda.length >= 2
-  );
+  const { data: resultados, isFetching } = useDestinatarios(debouncedBusqueda, true);
 
   const sugerencias = (resultados ?? []).filter(
     (u) => u.id !== userId && !chips.find((c) => c.id === u.id)
@@ -257,41 +252,37 @@ function NuevoHiloForm({
           </div>
         )}
 
-        {puedeVerUsuarios ? (
-          <div className="relative">
-            <input
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar por nombre o apellido..."
-              className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            {debouncedBusqueda.length >= 2 && (
-              <div className="absolute z-10 w-full mt-1 bg-white border border-neutral-200 rounded-lg shadow-lg max-h-44 overflow-y-auto divide-y divide-neutral-100">
-                {isFetching && (
-                  <p className="text-xs text-neutral-400 px-3 py-2">Buscando...</p>
-                )}
-                {!isFetching && sugerencias.length === 0 && (
-                  <p className="text-xs text-neutral-400 px-3 py-2">Sin resultados para "{debouncedBusqueda}".</p>
-                )}
-                {sugerencias.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => addChip(u)}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-neutral-50 flex flex-col"
-                  >
-                    <span className="font-medium text-neutral-800">
-                      {[u.apellidos, u.nombre].filter(Boolean).join(", ") || u.email}
-                    </span>
-                    <span className="text-xs text-neutral-400">{u.email}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : (
-          <p className="text-xs text-neutral-400">No tenés permisos para buscar usuarios.</p>
-        )}
+        <div className="relative">
+          <input
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar por nombre o apellido..."
+            className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          {debouncedBusqueda.length >= 2 && (
+            <div className="absolute z-10 w-full mt-1 bg-white border border-neutral-200 rounded-lg shadow-lg max-h-44 overflow-y-auto divide-y divide-neutral-100">
+              {isFetching && (
+                <p className="text-xs text-neutral-400 px-3 py-2">Buscando...</p>
+              )}
+              {!isFetching && sugerencias.length === 0 && (
+                <p className="text-xs text-neutral-400 px-3 py-2">Sin resultados para "{debouncedBusqueda}".</p>
+              )}
+              {sugerencias.map((u) => (
+                <button
+                  key={u.id}
+                  type="button"
+                  onClick={() => addChip(u)}
+                  className="w-full text-left px-3 py-2 text-sm hover:bg-neutral-50 flex flex-col"
+                >
+                  <span className="font-medium text-neutral-800">
+                    {[u.apellidos, u.nombre].filter(Boolean).join(", ") || u.email}
+                  </span>
+                  <span className="text-xs text-neutral-400">{u.email}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -321,14 +312,11 @@ function NuevoHiloForm({
 // ---------------------------------------------------------------------------
 
 export function InboxPage() {
-  const { user, permissions } = useSession();
+  const { user } = useSession();
   const userId = user?.id ?? "";
-  const puedeVerUsuarios = ["usuarios:gestionar", "facturas:gestionar", "liquidaciones:operar", "equipos:asignar"].some(
-    (p) => permissions.includes(p)
-  );
-
-  const { data: usuarios } = useUsuariosAdmin(undefined, puedeVerUsuarios);
-  const nombreMap = buildNombreMap(usuarios);
+  // nombreMap resolves author IDs to display names in message bubbles.
+  // Populated lazily from search results stored in chips when creating hilos.
+  const nombreMap = buildNombreMap(undefined);
 
   const { data: hilos, isLoading, refetch } = useHilosQuery();
   const createHilo = useCreateHilo();
@@ -423,7 +411,6 @@ export function InboxPage() {
         {showNuevoHilo && (
           <NuevoHiloForm
             userId={userId}
-            puedeVerUsuarios={puedeVerUsuarios}
             onCrear={handleCrearHilo}
             isCreating={createHilo.isPending}
             onCancelar={() => setShowNuevoHilo(false)}

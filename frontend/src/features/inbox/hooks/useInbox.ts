@@ -4,6 +4,7 @@ import {
   postHilo,
   postMensaje,
   patchMarcarLeido,
+  getDestinatarios,
   type HiloCreatePayload,
 } from "../services/inboxService";
 
@@ -36,5 +37,13 @@ export function useMarcarLeido() {
     mutationFn: ({ hiloId, mensajeId }: { hiloId: string; mensajeId: string }) =>
       patchMarcarLeido(hiloId, mensajeId),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+export function useDestinatarios(search: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["inbox", "destinatarios", search],
+    queryFn: () => getDestinatarios(search),
+    enabled: enabled && search.length >= 2,
   });
 }

@@ -44,3 +44,17 @@ export async function patchMarcarLeido(hiloId: string, mensajeId: string): Promi
   const res = await api.patch<MensajeData>(`/api/v1/inbox/${hiloId}/mensajes/${mensajeId}/leer`);
   return res.data;
 }
+
+export interface DestinatarioData {
+  id: string;
+  nombre: string | null;
+  apellidos: string | null;
+  email: string;
+}
+
+export async function getDestinatarios(search: string): Promise<DestinatarioData[]> {
+  const res = await api.get<DestinatarioData[]>("/api/v1/inbox/destinatarios", {
+    params: { search },
+  });
+  return res.data;
+}

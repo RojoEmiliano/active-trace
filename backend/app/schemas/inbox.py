@@ -69,3 +69,18 @@ class MensajeCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     cuerpo: str = Field(..., min_length=1, description="Cuerpo del mensaje")
+
+
+class DestinatarioRead(BaseModel):
+    """Perfil mínimo de usuario para el autocomplete de destinatarios en inbox.
+
+    Solo expone datos no sensibles — excluye DNI, CBU, CUIL, banco, etc.
+    Accesible a cualquier usuario autenticado del tenant.
+    """
+
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+
+    id: uuid.UUID
+    nombre: str | None
+    apellidos: str | None
+    email: str
