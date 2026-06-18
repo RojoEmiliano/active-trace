@@ -11,6 +11,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useMisAsignaciones } from "@/features/coordinacion/equipos/hooks/useEquipos";
 import { useMaterias } from "@/shared/hooks";
+import { useSession } from "@/features/auth/hooks/useSession";
 
 interface Comision {
   materia_id: string;
@@ -19,6 +20,10 @@ interface Comision {
 }
 
 export function ComisionHubPage() {
+  const { permissions } = useSession();
+  const puedeImportar = permissions.includes("calificaciones:importar");
+  const puedeComunicar = permissions.includes("comunicacion:enviar");
+
   const { data: asignaciones, isLoading, isError, refetch } = useMisAsignaciones();
   const { data: materias = [] } = useMaterias();
 
@@ -89,24 +94,30 @@ export function ComisionHubPage() {
               {materia_nombre}
             </h2>
             <div className="flex flex-wrap gap-2">
-              <Link
-                to={`/comision/${materia_id}/importar`}
-                className="px-3 py-1.5 bg-blue-600 text-white rounded text-sm font-medium hover:bg-blue-700"
-              >
-                Importar calificaciones
-              </Link>
-              <Link
-                to={`/comision/${materia_id}/comunicar`}
-                className="px-3 py-1.5 border border-neutral-300 rounded text-sm hover:bg-neutral-50"
-              >
-                Comunicar atrasos
-              </Link>
-              <Link
-                to={`/comision/${materia_id}/umbral`}
-                className="px-3 py-1.5 border border-neutral-300 rounded text-sm hover:bg-neutral-50"
-              >
-                Config. umbral
-              </Link>
+              {puedeImportar && (
+                <Link
+                  to={`/comision/${materia_id}/importar`}
+                  className="px-3 py-1.5 bg-blue-600 text-white rounded text-sm font-medium hover:bg-blue-700"
+                >
+                  Importar calificaciones
+                </Link>
+              )}
+              {puedeComunicar && (
+                <Link
+                  to={`/comision/${materia_id}/comunicar`}
+                  className="px-3 py-1.5 border border-neutral-300 rounded text-sm hover:bg-neutral-50"
+                >
+                  Comunicar atrasos
+                </Link>
+              )}
+              {puedeImportar && (
+                <Link
+                  to={`/comision/${materia_id}/umbral`}
+                  className="px-3 py-1.5 border border-neutral-300 rounded text-sm hover:bg-neutral-50"
+                >
+                  Config. umbral
+                </Link>
+              )}
               {cohorte_id && (
                 <>
                   <Link

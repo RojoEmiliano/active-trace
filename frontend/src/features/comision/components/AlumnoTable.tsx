@@ -9,9 +9,10 @@ interface Props {
   alumnos: AlumnoAtrasado[];
   selectedIds: string[];
   onSelectionChange: (ids: string[]) => void;
+  selectable?: boolean;
 }
 
-export function AlumnoTable({ alumnos, selectedIds, onSelectionChange }: Props) {
+export function AlumnoTable({ alumnos, selectedIds, onSelectionChange, selectable = true }: Props) {
   function toggleRow(id: string) {
     if (selectedIds.includes(id)) {
       onSelectionChange(selectedIds.filter((x) => x !== id));
@@ -44,14 +45,16 @@ export function AlumnoTable({ alumnos, selectedIds, onSelectionChange }: Props) 
       <table className="min-w-full text-sm">
         <thead>
           <tr className="border-b border-neutral-200 bg-neutral-50">
-            <th className="px-3 py-2 text-left">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={toggleAll}
-                aria-label="Seleccionar todos"
-              />
-            </th>
+            {selectable && (
+              <th className="px-3 py-2 text-left">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                  aria-label="Seleccionar todos"
+                />
+              </th>
+            )}
             <th className="px-3 py-2 text-left font-medium text-neutral-700">
               Alumno
             </th>
@@ -70,18 +73,20 @@ export function AlumnoTable({ alumnos, selectedIds, onSelectionChange }: Props) 
           {alumnos.map((alumno) => (
             <tr
               key={alumno.entrada_padron_id}
-              className="hover:bg-neutral-50 cursor-pointer"
-              onClick={() => toggleRow(alumno.entrada_padron_id)}
+              className={selectable ? "hover:bg-neutral-50 cursor-pointer" : "hover:bg-neutral-50"}
+              onClick={selectable ? () => toggleRow(alumno.entrada_padron_id) : undefined}
             >
-              <td className="px-3 py-2">
-                <input
-                  type="checkbox"
-                  checked={selectedIds.includes(alumno.entrada_padron_id)}
-                  onChange={() => toggleRow(alumno.entrada_padron_id)}
-                  onClick={(e) => e.stopPropagation()}
-                  aria-label={`Seleccionar ${alumno.nombre}`}
-                />
-              </td>
+              {selectable && (
+                <td className="px-3 py-2">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(alumno.entrada_padron_id)}
+                    onChange={() => toggleRow(alumno.entrada_padron_id)}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={`Seleccionar ${alumno.nombre}`}
+                  />
+                </td>
+              )}
               <td className="px-3 py-2 font-medium text-neutral-800">
                 {alumno.apellidos}, {alumno.nombre}
               </td>

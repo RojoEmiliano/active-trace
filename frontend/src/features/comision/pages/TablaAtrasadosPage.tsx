@@ -11,6 +11,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { BackToHub } from "../components/BackToHub";
 import { AlumnoTable } from "../components/AlumnoTable";
 import { useAtrasados } from "../hooks/useAtrasados";
+import { useSession } from "@/features/auth/hooks/useSession";
 
 export function TablaAtrasadosPage() {
   const { cohorteId = "", materiaId = "" } = useParams<{
@@ -19,6 +20,8 @@ export function TablaAtrasadosPage() {
   }>();
   const navigate = useNavigate();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const { permissions } = useSession();
+  const puedeComunicar = permissions.includes("comunicacion:enviar");
 
   const { data, isLoading, isError, refetch } = useAtrasados(materiaId, cohorteId);
 
@@ -53,7 +56,7 @@ export function TablaAtrasadosPage() {
           >
             Notas Finales
           </Link>
-          {selectedIds.length > 0 && (
+          {puedeComunicar && selectedIds.length > 0 && (
             <button
               onClick={handleComunicar}
               className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
@@ -90,6 +93,7 @@ export function TablaAtrasadosPage() {
             alumnos={data}
             selectedIds={selectedIds}
             onSelectionChange={setSelectedIds}
+            selectable={puedeComunicar}
           />
         </div>
       )}
