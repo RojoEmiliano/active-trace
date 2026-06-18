@@ -80,3 +80,14 @@ class EvaluacionAlumnoRepository:
         )
         result = await self._session.execute(stmt)
         return result.scalar_one() or 0
+
+    async def list_evaluacion_ids_por_alumno(
+        self,
+        alumno_id: uuid.UUID,
+    ) -> set[uuid.UUID]:
+        """Retorna el conjunto de evaluacion_id para los que el alumno está habilitado."""
+        stmt = select(EvaluacionAlumno.evaluacion_id).where(
+            EvaluacionAlumno.alumno_id == alumno_id,
+        )
+        result = await self._session.execute(stmt)
+        return {row[0] for row in result.fetchall()}

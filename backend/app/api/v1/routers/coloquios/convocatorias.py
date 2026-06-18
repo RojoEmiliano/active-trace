@@ -59,13 +59,24 @@ async def crear_convocatoria(
 
 @router.get("/convocatorias", response_model=list[ConvocatoriaOut])
 async def listar_convocatorias(
-    _: None = Depends(require_any_permission("coloquios:gestionar", "coloquios:reservar")),
+    _: None = Depends(require_permission("coloquios:gestionar")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[ConvocatoriaOut]:
-    """Lista convocatorias activas del tenant. Accesible a coordinadores (gestionar) y alumnos (reservar)."""
+    """Lista todas las convocatorias activas del tenant. Solo para coordinadores."""
     service = ColoquioService(session, current_user.tenant_id)
     return await service.listar_convocatorias()
+
+
+@router.get("/convocatorias/mis-convocatorias", response_model=list[ConvocatoriaOut])
+async def listar_mis_convocatorias(
+    _: None = Depends(require_permission("coloquios:reservar")),
+    current_user: Usuario = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[ConvocatoriaOut]:
+    """Lista las convocatorias para las que el alumno autenticado está habilitado."""
+    service = ColoquioService(session, current_user.tenant_id)
+    return await service.listar_mis_convocatorias(alumno_id=current_user.id)
 
 
 @router.patch("/convocatorias/{evaluacion_id}", response_model=ConvocatoriaOut)

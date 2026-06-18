@@ -32,3 +32,10 @@ export async function reservarTurno(
 export async function cancelarReserva(reservaId: string): Promise<void> {
   await apiClient.delete(`${BASE}/reservas/${reservaId}`);
 }
+
+export async function getMisConvocatorias() {
+  const { data } = await apiClient.get<import("@/features/coordinacion/coloquios/types").ConvocatoriaOut[]>(
+    `${BASE}/convocatorias/mis-convocatorias`
+  );
+  return data;
+}

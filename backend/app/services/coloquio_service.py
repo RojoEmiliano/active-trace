@@ -383,6 +383,19 @@ class ColoquioService:
             result.append(out)
         return result
 
+    async def listar_mis_convocatorias(self, alumno_id: uuid.UUID) -> list[ConvocatoriaOut]:
+        """Lista las convocatorias para las que el alumno está habilitado."""
+        ids_habilitadas = await self._ea_repo.list_evaluacion_ids_por_alumno(alumno_id)
+        if not ids_habilitadas:
+            return []
+        evaluaciones = await self._evaluacion_repo.list()
+        result = []
+        for ev in evaluaciones:
+            if ev.id in ids_habilitadas:
+                out = await self._build_convocatoria_out(ev)
+                result.append(out)
+        return result
+
     async def get_convocatoria(self, evaluacion_id: uuid.UUID) -> ConvocatoriaOut:
         """Obtiene una convocatoria por ID con métricas."""
         evaluacion = await self._evaluacion_repo.get_by_id(evaluacion_id)
