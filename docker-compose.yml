@@ -1,27 +1,28 @@
 # docker-compose.yml — activia-trace local development stack
-# Location: repo root (not backend/) — orchestrates all services
+# Location: repo root — orchestrates all services
 #
 # Services:
 #   postgres  — PostgreSQL database with persistent volume and healthcheck
 #   api       — FastAPI application (built from backend/Dockerfile)
+#   frontend  — React SPA served by Nginx (proxies /api/* → api:8000)
 #
 # The background communications worker runs embedded in the FastAPI lifespan
 # (see backend/workers/comunicaciones_worker.py and ADR-003). There is no
-# separate worker container.
+# separate worker container in development.
 #
 # Usage:
-#   # Start all services:
-#   docker-compose up
+#   docker compose up --build    # primera vez (o después de cambios en Dockerfiles)
+#   docker compose up            # siguientes veces
+#   docker compose up postgres   # solo la DB (para correr el backend local)
 #
-#   # Start only the DB (useful when running the API locally):
-#   docker-compose up postgres
-#
-#   # Check health:
-#   curl http://localhost:8000/health
+# URLs:
+#   Frontend  → http://localhost:3000
+#   API       → http://localhost:8000
+#   API Docs  → http://localhost:8000/docs
 #
 # Prerequisites:
-#   1. Copy backend/env.example to backend/.env and fill in real values.
-#   2. The api service reads all config from backend/.env.
+#   1. cp backend/.env.example backend/.env
+#   2. Editar SECRET_KEY y ENCRYPTION_KEY en backend/.env
 
 services:
   # ── PostgreSQL ──────────────────────────────────────────────────────────────
@@ -68,6 +69,19 @@ services:
       timeout: 10s
       retries: 3
       start_period: 20s
+
+  # ── Frontend (React SPA + Nginx) ────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: activia_trace_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   postgres_data:

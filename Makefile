@@ -7,16 +7,19 @@
 #   - Python 3.13 + pip (for backend tests)
 #   - Node.js 20+ + npm (for frontend tests)
 
-.PHONY: help up down db migrate test test-backend test-frontend test-smoke test-coverage
+.PHONY: help up up-d down db logs shell-api migrate migrate-status migrate-history test test-backend test-frontend test-smoke test-coverage lint
 
 # ── Help ──────────────────────────────────────────────────────────────────────
 help:
 	@echo ""
 	@echo "activia-trace — comandos disponibles"
 	@echo "─────────────────────────────────────────────────────"
-	@echo "  make up              Levanta postgres + api + worker (docker-compose)"
+	@echo "  make up              Levanta postgres + api + frontend (stack completo)"
+	@echo "  make up-d            Ídem en background (detached)"
 	@echo "  make down            Para y borra los contenedores"
-	@echo "  make db              Levanta solo postgres (para correr tests locales)"
+	@echo "  make logs            Tail de logs de todos los servicios"
+	@echo "  make shell-api       Shell interactivo en el contenedor api"
+	@echo "  make db              Levanta solo postgres (para correr el backend local)"
 	@echo "  make migrate         Corre las migraciones Alembic contra DATABASE_URL"
 	@echo ""
 	@echo "  make test            Corre TODOS los tests (backend + frontend)"
@@ -42,6 +45,12 @@ up-d:
 
 down:
 	docker-compose down -v
+
+logs:
+	docker-compose logs -f
+
+shell-api:
+	docker-compose exec api sh
 
 db:
 	docker-compose up -d postgres

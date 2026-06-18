@@ -15,18 +15,54 @@ Opera como capa de orquestación sobre Moodle: consolida calificaciones, detecta
 
 ## Inicio rápido
 
-```bash
-# Backend
-cd backend
-python -m uvicorn app.main:app --reload
+### Con Docker (recomendado)
 
-# Frontend
-cd frontend
-npm install
-npm run dev
+```bash
+cp backend/.env.example backend/.env
+# Editar backend/.env — SECRET_KEY y ENCRYPTION_KEY son obligatorios
+docker compose up --build
 ```
 
-Ver `docker-compose.yml` para levantar el entorno completo con PostgreSQL.
+| Servicio | URL |
+|----------|-----|
+| Frontend | http://localhost:3000 |
+| API | http://localhost:8000 |
+| API Docs | http://localhost:8000/docs |
+
+Las migraciones se corren automáticamente al iniciar el contenedor `api`. Las siguientes veces solo `docker compose up`.
+
+### Sin Docker (local)
+
+```bash
+# Backend (necesitás postgres en localhost:5432)
+cd backend && pip install -e ".[dev]"
+alembic -c alembic/alembic.ini upgrade heads
+uvicorn app.main:app --reload
+
+# Frontend
+cd frontend && npm install && npm run dev   # http://localhost:5173
+```
+
+### Variables de entorno
+
+Copiar `backend/.env.example` → `backend/.env`. Solo dos valores son obligatorios:
+
+| Variable | Descripción |
+|----------|-------------|
+| `SECRET_KEY` | JWT signing key (≥ 32 chars) |
+| `ENCRYPTION_KEY` | AES-256 key (exactamente 32 chars) |
+
+El resto tiene defaults funcionales para desarrollo.
+
+### Infraestructura Docker
+
+| Archivo | Cuándo se usa |
+|---------|--------------|
+| `docker-compose.yml` | **Desarrollo local** — stack completo (postgres + api + frontend) |
+| `docker-compose.override.yml` | Auto-mergeado en dev — agrega hot-reload de código para la API |
+| `docker-compose.prod.yml` | **Producción / Easypanel** — nunca se usa localmente |
+
+El `Makefile` agrupa los comandos frecuentes: `make up`, `make down`, `make logs`, `make test`, etc. Ver `make help`.
 
 ## Migraciones
 
