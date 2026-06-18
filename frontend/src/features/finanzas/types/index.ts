@@ -135,7 +135,10 @@ export const facturaFormSchema = z.object({
   usuario_id: z.string().min(1, "El usuario es requerido"),
   periodo: z.string().regex(/^\d{4}-\d{2}$/, "Formato AAAA-MM"),
   detalle: z.string().min(1, "El detalle es requerido"),
-  monto: z.number().optional(),
+  monto: z.preprocess(
+    (val) => (typeof val === "number" && isNaN(val) ? undefined : val),
+    z.number().positive("El monto debe ser mayor a 0").optional()
+  ),
 });
 
 export type Factura = z.infer<typeof facturaSchema>;

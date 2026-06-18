@@ -13,6 +13,7 @@ export function FacturasPage() {
   const [estado, setEstado] = useState<"" | "pendiente" | "abonada">("");
   const { data: usuarios } = useUsuariosAdmin({ estado: "activo" });
   const [showForm, setShowForm] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [marcarTarget, setMarcarTarget] = useState<Factura | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Factura | null>(null);
 
@@ -38,10 +39,21 @@ export function FacturasPage() {
   });
 
   function onSubmit(values: FacturaForm) {
+    setCreateError(null);
     createMutation.mutate(values, {
       onSuccess: () => {
         reset();
         setShowForm(false);
+        setCreateError(null);
+      },
+      onError: (err: unknown) => {
+        const detail =
+          (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+        setCreateError(
+          typeof detail === "string"
+            ? detail
+            : "No se pudo crear la factura. Verificá los datos e intentá de nuevo."
+        );
       },
     });
   }
@@ -76,7 +88,7 @@ export function FacturasPage() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-bold text-neutral-800">Facturas</h1>
         <button
-          onClick={() => setShowForm((v) => !v)}
+          onClick={() => { setShowForm((v) => !v); setCreateError(null); }}
           className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
         >
           {showForm ? "Cancelar" : "Nueva factura"}
@@ -150,6 +162,11 @@ export function FacturasPage() {
                 {createMutation.isPending ? "Guardando..." : "Guardar"}
               </button>
             </div>
+            {createError && (
+              <div className="col-span-2 px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+                {createError}
+              </div>
+            )}
           </form>
         </div>
       )}
