@@ -8,10 +8,10 @@ Contraseña de todos los usuarios: Admin1234!
   admin@utn.edu           → ADMIN
   coordinador@utn.edu     → COORDINADOR  (Carlos Martinez)
   finanzas@utn.edu        → FINANZAS     (Luis Perez)
-  profesor@utn.edu        → PROFESOR     (Roberto Garcia)
+  profesor@utn.edu        → PROFESOR     (Roberto Garcia)  — facturador=True
   tutor@utn.edu           → TUTOR        (Fernando Diaz)
   nexo@utn.edu            → NEXO         (Ana Rodriguez)
-  profesorPablo@utn.edu   → PROFESOR     (Pablo Sanchez) — asignado a PA/2026-S1 (seed 023)
+  profesorPablo@utn.edu   → PROFESOR     (Pablo Sanchez) — asignado a PA/2026-S1 (seed 023), facturador=True
   alumno@utn.edu          → ALUMNO       (Alumno Test)
 
 Usuarios alumno adicionales (creados por seed 023, contraseña Admin1234!):
@@ -50,10 +50,10 @@ SEED_USERS = [
     ("admin@utn.edu",            "Admin",    "Sistema",   "ADMIN",       False),
     ("coordinador@utn.edu",      "Carlos",   "Martinez",  "COORDINADOR", False),
     ("finanzas@utn.edu",         "Luis",     "Perez",     "FINANZAS",    False),
-    ("profesor@utn.edu",         "Roberto",  "Garcia",    "PROFESOR",    False),
+    ("profesor@utn.edu",         "Roberto",  "Garcia",    "PROFESOR",    True),
     ("tutor@utn.edu",            "Fernando", "Diaz",      "TUTOR",       False),
     ("nexo@utn.edu",             "Ana",      "Rodriguez", "NEXO",        False),
-    ("profesorPablo@utn.edu",    "Pablo",    "Sanchez",   "PROFESOR",    False),
+    ("profesorPablo@utn.edu",    "Pablo",    "Sanchez",   "PROFESOR",    True),
     ("alumno@utn.edu",           "Alumno",   "Test",      "ALUMNO",      False),
 ]
 
