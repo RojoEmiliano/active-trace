@@ -137,6 +137,7 @@ def _register_routers(application: FastAPI) -> None:
     from app.api.v1.routers.inbox import router as inbox_router
     from app.api.v1.routers.liquidaciones import router as liquidaciones_router
     from app.api.v1.routers.facturas import router as facturas_router
+    from app.api.v1.routers.alumnos import router as alumnos_router
 
     application.include_router(health_router)
     application.include_router(auth_router)
@@ -165,6 +166,7 @@ def _register_routers(application: FastAPI) -> None:
     application.include_router(inbox_router)
     application.include_router(liquidaciones_router)
     application.include_router(facturas_router)
+    application.include_router(alumnos_router)
 
 
 def _register_middleware(application: FastAPI, settings: Settings) -> None:

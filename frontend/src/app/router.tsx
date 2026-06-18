@@ -67,6 +67,18 @@ const ColoquiosAlumnoPage = lazy(() =>
   }))
 );
 
+// Alumno module
+const MiSituacionPage = lazy(() =>
+  import("@/features/alumno/pages/MiSituacionPage").then((m) => ({
+    default: m.MiSituacionPage,
+  }))
+);
+const MisAvisosPage = lazy(() =>
+  import("@/features/alumno/pages/MisAvisosPage").then((m) => ({
+    default: m.MisAvisosPage,
+  }))
+);
+
 // Coordinacion module
 const MisEquiposPage = lazy(() =>
   import("@/features/coordinacion/equipos/pages/MisEquiposPage").then((m) => ({
@@ -326,6 +338,28 @@ const routes: RouteObject[] = [
           <RequireAuth permission="coloquios:reservar">
             <Suspense fallback={<PageFallback />}>
               <ColoquiosAlumnoPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      // Situación académica del alumno
+      {
+        path: "/mis-notas",
+        element: (
+          <RequireAuth permission="coloquios:reservar">
+            <Suspense fallback={<PageFallback />}>
+              <MiSituacionPage />
+            </Suspense>
+          </RequireAuth>
+        ),
+      },
+      // Avisos del alumno
+      {
+        path: "/mis-avisos",
+        element: (
+          <RequireAuth permission="coloquios:reservar">
+            <Suspense fallback={<PageFallback />}>
+              <MisAvisosPage />
             </Suspense>
           </RequireAuth>
         ),

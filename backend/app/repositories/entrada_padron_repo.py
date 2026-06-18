@@ -89,6 +89,23 @@ class EntradaPadronRepository(BaseRepository[EntradaPadron]):
         result = await self._session.execute(stmt)
         return result.rowcount
 
+    async def list_all_by_hash_with_version(
+        self, email_hash: str
+    ) -> list[tuple[EntradaPadron, VersionPadron]]:
+        """Retorna pares (EntradaPadron, VersionPadron) para el email_hash dado."""
+        stmt = (
+            select(EntradaPadron, VersionPadron)
+            .join(VersionPadron, EntradaPadron.version_id == VersionPadron.id)
+            .where(
+                EntradaPadron.tenant_id == self._tenant_id,
+                EntradaPadron.email_lookup_hash == email_hash,
+                EntradaPadron.deleted_at.is_(None),
+                VersionPadron.deleted_at.is_(None),
+            )
+        )
+        result = await self._session.execute(stmt)
+        return list(result.all())
+
     async def save_all(self, entradas: list[EntradaPadron]) -> list[EntradaPadron]:
         self._session.add_all(entradas)
         await self._session.flush()

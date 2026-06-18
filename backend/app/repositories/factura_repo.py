@@ -42,6 +42,7 @@ class FacturaRepository(BaseRepository[Factura]):
             setattr(obj, key, value)
         self._session.add(obj)
         await self._session.flush()
+        await self._session.refresh(obj)
         return obj
 
     async def list_filtrado(
@@ -133,4 +134,5 @@ class FacturaRepository(BaseRepository[Factura]):
         obj.abonada_at = datetime.now(timezone.utc)
         self._session.add(obj)
         await self._session.flush()
+        await self._session.refresh(obj)
         return obj
