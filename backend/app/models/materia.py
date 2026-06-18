@@ -33,8 +33,8 @@ class MateriaEstado(str, enum.Enum):
     - inactiva: la materia está fuera de uso pero sus datos históricos permanecen.
     """
 
-    activa = "Activa"
-    inactiva = "Inactiva"
+    activa = "activa"
+    inactiva = "inactiva"
 
 
 class Materia(
@@ -90,7 +90,7 @@ class Materia(
         ),
         nullable=False,
         default=MateriaEstado.activa,
-        server_default="Activa",
+        server_default="activa",
         comment="Estado de negocio: Activa o Inactiva",
     )
 
