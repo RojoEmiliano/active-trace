@@ -34,7 +34,7 @@ from app.services.equipo_service import EquipoService
 router = APIRouter(prefix="/api/v1/equipos", tags=["equipos"])
 
 
-@router.get("/mis-asignaciones", response_model=list[AsignacionRead])
+@router.get("/mis-asignaciones", response_model=list[AsignacionConNombres])
 async def mis_asignaciones(
     vigentes_only: bool = Query(default=False),
     materia_id: uuid.UUID | None = Query(default=None),
@@ -43,17 +43,39 @@ async def mis_asignaciones(
     cohorte_id: uuid.UUID | None = Query(default=None),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> list[AsignacionRead]:
-    service = EquipoService(session, current_user.tenant_id)
-    asignaciones = await service.mis_asignaciones(
+) -> list[AsignacionConNombres]:
+    repo = AsignacionRepository(session, current_user.tenant_id)
+    rows = await repo.list_con_nombres(
         usuario_id=current_user.id,
-        vigentes_only=vigentes_only,
         materia_id=materia_id,
         rol_id=rol_id,
         carrera_id=carrera_id,
-        cohorte_id=cohorte_id,
+        vigentes_only=vigentes_only,
     )
-    return [AsignacionRead.model_validate(a) for a in asignaciones]
+    result = []
+    for row in rows:
+        a = row.asignacion
+        result.append(AsignacionConNombres(
+            id=a.id,
+            tenant_id=a.tenant_id,
+            usuario_id=a.usuario_id,
+            usuario_nombre=row.usuario_nombre or "",
+            usuario_apellidos=row.usuario_apellidos or "",
+            rol_id=a.rol_id,
+            rol_nombre=row.rol_nombre,
+            desde=a.desde,
+            hasta=a.hasta,
+            materia_id=a.materia_id,
+            materia_nombre=row.materia_nombre,
+            carrera_id=a.carrera_id,
+            cohorte_id=a.cohorte_id,
+            comisiones=a.comisiones,
+            responsable_id=a.responsable_id,
+            estado_vigencia=a.estado_vigencia,
+            created_at=a.created_at,
+            updated_at=a.updated_at,
+        ))
+    return result
 
 
 @router.get("/", response_model=list[AsignacionConNombres])

@@ -87,12 +87,14 @@ class AsignacionService:
         rol_id: uuid.UUID | None = None,
         materia_id: uuid.UUID | None = None,
         carrera_id: uuid.UUID | None = None,
+        usuario_id: uuid.UUID | None = None,
         vigentes_only: bool = False,
     ) -> list[AsignacionConNombres]:
         rows = await self._repo.list_con_nombres(
             rol_id=rol_id,
             materia_id=materia_id,
             carrera_id=carrera_id,
+            usuario_id=usuario_id,
             vigentes_only=vigentes_only,
         )
         result = []
