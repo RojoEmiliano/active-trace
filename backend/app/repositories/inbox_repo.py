@@ -23,6 +23,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.mensajeria import HiloMensaje, MensajeInterno, ParticipanteHilo
+from app.models.usuario import Usuario
 
 
 class InboxRepository:
@@ -86,6 +87,23 @@ class InboxRepository:
         )
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def get_mensajes_con_autores(
+        self, hilo_id: uuid.UUID
+    ) -> list[tuple[MensajeInterno, str | None, str | None]]:
+        """Retorna los mensajes del hilo con nombre/apellidos del autor (LEFT JOIN usuario)."""
+        stmt = (
+            select(MensajeInterno, Usuario.nombre, Usuario.apellidos)
+            .join(Usuario, MensajeInterno.autor_id == Usuario.id, isouter=True)
+            .where(
+                MensajeInterno.hilo_id == hilo_id,
+                MensajeInterno.tenant_id == self._tenant_id,
+                MensajeInterno.deleted_at.is_(None),
+            )
+            .order_by(MensajeInterno.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [(row[0], row[1], row[2]) for row in result]
 
     async def get_mensajes_del_hilo(self, hilo_id: uuid.UUID) -> list[MensajeInterno]:
         """Retorna todos los mensajes activos de un hilo, ordenados por fecha."""

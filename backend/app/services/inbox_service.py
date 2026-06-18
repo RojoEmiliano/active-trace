@@ -44,18 +44,20 @@ class InboxService:
         hilos = await self._repo.get_hilos_por_usuario(user_id)
         result = []
         for hilo in hilos:
-            mensajes = await self._repo.get_mensajes_del_hilo(hilo.id)
-            no_leidos = sum(1 for m in mensajes if m.leido_at is None)
+            mensajes_con_autores = await self._repo.get_mensajes_con_autores(hilo.id)
+            no_leidos = sum(1 for m, _, _ in mensajes_con_autores if m.leido_at is None)
             mensajes_resp = [
                 MensajeResponse(
                     id=m.id,
                     hilo_id=m.hilo_id,
                     autor_id=m.autor_id,
+                    autor_nombre=nombre,
+                    autor_apellidos=apellidos,
                     cuerpo=m.cuerpo,
                     leido_at=m.leido_at,
                     created_at=m.created_at,
                 )
-                for m in mensajes
+                for m, nombre, apellidos in mensajes_con_autores
             ]
             result.append(
                 HiloResponse(

@@ -4,6 +4,8 @@ export interface MensajeData {
   id: string;
   hilo_id: string;
   autor_id: string;
+  autor_nombre: string | null;
+  autor_apellidos: string | null;
   cuerpo: string;
   leido_at: string | null;
   created_at: string;

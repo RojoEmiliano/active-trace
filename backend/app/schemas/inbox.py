@@ -26,6 +26,8 @@ class MensajeResponse(BaseModel):
     id: uuid.UUID
     hilo_id: uuid.UUID
     autor_id: uuid.UUID
+    autor_nombre: Optional[str] = None
+    autor_apellidos: Optional[str] = None
     cuerpo: str
     leido_at: Optional[datetime] = None
     created_at: datetime
