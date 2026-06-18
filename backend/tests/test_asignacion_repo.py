@@ -5,6 +5,7 @@ Valida:
   - list_vigentes: filtra desde/hasta correctamente
   - list_by_usuario: todas las asignaciones de un usuario
   - list_by_filtro: rol_id, materia_id, vigentes_only
+  - list_con_nombres: carrera_id filter
   - update: actualización parcial
 
 Strict TDD: RED → GREEN → TRIANGULATE.
@@ -278,3 +279,129 @@ class TestUpdate:
 
         loaded = await repo.get_by_id(a.id)
         assert loaded.comisiones == ["COM-1", "COM-2"]
+
+
+# ---------------------------------------------------------------------------
+# Tests: list_con_nombres — filtro por carrera_id
+# ---------------------------------------------------------------------------
+
+
+async def _make_carrera(db_session, tenant):
+    from app.models.carrera import Carrera, CarreraEstado
+
+    c = Carrera(
+        tenant_id=tenant.id,
+        codigo=f"CAR-{uuid.uuid4().hex[:4]}",
+        nombre=f"Carrera {uuid.uuid4().hex[:4]}",
+        estado=CarreraEstado.activa,
+    )
+    db_session.add(c)
+    await db_session.flush()
+    return c
+
+
+async def _make_materia(db_session, tenant):
+    from app.models.materia import Materia, MateriaEstado
+
+    m = Materia(
+        tenant_id=tenant.id,
+        codigo=f"MAT-{uuid.uuid4().hex[:4]}",
+        nombre=f"Materia {uuid.uuid4().hex[:4]}",
+        estado=MateriaEstado.activa,
+    )
+    db_session.add(m)
+    await db_session.flush()
+    return m
+
+
+class TestListConNombresCarreraId:
+    """Validar que list_con_nombres acepta y aplica el filtro carrera_id."""
+
+    @pytest.mark.asyncio
+    async def test_filtra_asignaciones_por_carrera(self, db_session, tenant, usuario, rol):
+        carrera = await _make_carrera(db_session, tenant)
+        materia = await _make_materia(db_session, tenant)
+
+        con_carrera = Asignacion(
+            tenant_id=tenant.id,
+            usuario_id=usuario.id,
+            rol_id=rol.id,
+            desde=date.today(),
+            hasta=None,
+            carrera_id=carrera.id,
+            materia_id=materia.id,
+            comisiones=[],
+        )
+        sin_carrera = Asignacion(
+            tenant_id=tenant.id,
+            usuario_id=usuario.id,
+            rol_id=rol.id,
+            desde=date.today(),
+            hasta=None,
+            carrera_id=None,
+            comisiones=[],
+        )
+        db_session.add(con_carrera)
+        db_session.add(sin_carrera)
+        await db_session.flush()
+
+        repo = AsignacionRepository(db_session, tenant.id)
+        resultado = await repo.list_con_nombres(carrera_id=carrera.id)
+
+        assert len(resultado) == 1
+        assert resultado[0].asignacion.carrera_id == carrera.id
+
+    @pytest.mark.asyncio
+    async def test_sin_filtro_retorna_ambas(self, db_session, tenant, usuario, rol):
+        carrera = await _make_carrera(db_session, tenant)
+
+        con_carrera = Asignacion(
+            tenant_id=tenant.id,
+            usuario_id=usuario.id,
+            rol_id=rol.id,
+            desde=date.today(),
+            hasta=None,
+            carrera_id=carrera.id,
+            comisiones=[],
+        )
+        sin_carrera = Asignacion(
+            tenant_id=tenant.id,
+            usuario_id=usuario.id,
+            rol_id=rol.id,
+            desde=date.today(),
+            hasta=None,
+            carrera_id=None,
+            comisiones=[],
+        )
+        db_session.add(con_carrera)
+        db_session.add(sin_carrera)
+        await db_session.flush()
+
+        repo = AsignacionRepository(db_session, tenant.id)
+        resultado = await repo.list_con_nombres()
+
+        assert len(resultado) == 2
+
+    @pytest.mark.asyncio
+    async def test_materia_nombre_resuelto_en_join(self, db_session, tenant, usuario, rol):
+        carrera = await _make_carrera(db_session, tenant)
+        materia = await _make_materia(db_session, tenant)
+
+        a = Asignacion(
+            tenant_id=tenant.id,
+            usuario_id=usuario.id,
+            rol_id=rol.id,
+            desde=date.today(),
+            hasta=None,
+            carrera_id=carrera.id,
+            materia_id=materia.id,
+            comisiones=[],
+        )
+        db_session.add(a)
+        await db_session.flush()
+
+        repo = AsignacionRepository(db_session, tenant.id)
+        resultado = await repo.list_con_nombres(carrera_id=carrera.id)
+
+        assert len(resultado) == 1
+        assert resultado[0].materia_nombre == materia.nombre

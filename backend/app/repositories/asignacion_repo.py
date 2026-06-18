@@ -108,6 +108,7 @@ class AsignacionRepository(BaseRepository[Asignacion]):
         self,
         rol_id: uuid.UUID | None = None,
         materia_id: uuid.UUID | None = None,
+        carrera_id: uuid.UUID | None = None,
         vigentes_only: bool = False,
     ) -> list[AsignacionConNombresRow]:
         """Lista asignaciones con nombres de usuario, rol y materia resueltos via JOIN."""
@@ -138,6 +139,8 @@ class AsignacionRepository(BaseRepository[Asignacion]):
             stmt = stmt.where(Asignacion.rol_id == rol_id)
         if materia_id is not None:
             stmt = stmt.where(Asignacion.materia_id == materia_id)
+        if carrera_id is not None:
+            stmt = stmt.where(Asignacion.carrera_id == carrera_id)
         if vigentes_only:
             stmt = stmt.where(
                 Asignacion.desde <= hoy,

@@ -3,8 +3,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { carreraFormSchema, type CarreraForm, type Carrera } from "../types";
 import { useCarreras, useCreateCarrera, useUpdateCarrera } from "../hooks/useAdmin";
+import { MateriasDeCarrera } from "../components/MateriasDeCarrera";
 
-type Mode = "list" | "create" | "edit";
+type Mode = "list" | "create" | "edit" | "detail";
 
 export function CarrerasPage() {
   const { data, isLoading } = useCarreras();
@@ -13,6 +14,7 @@ export function CarrerasPage() {
 
   const [mode, setMode] = useState<Mode>("list");
   const [editTarget, setEditTarget] = useState<Carrera | null>(null);
+  const [detailTarget, setDetailTarget] = useState<Carrera | null>(null);
 
   const {
     register,
@@ -36,6 +38,11 @@ export function CarrerasPage() {
     setMode("edit");
   }
 
+  function openDetail(carrera: Carrera) {
+    setDetailTarget(carrera);
+    setMode("detail");
+  }
+
   function toggleEstado(carrera: Carrera) {
     const nuevoEstado = carrera.estado === "activa" ? "inactiva" : "activa";
     updateMutation.mutate({ id: carrera.id, payload: { estado: nuevoEstado } });
@@ -47,6 +54,31 @@ export function CarrerasPage() {
     } else if (mode === "edit" && editTarget) {
       updateMutation.mutate({ id: editTarget.id, payload: values }, { onSuccess: () => setMode("list") });
     }
+  }
+
+  if (mode === "detail" && detailTarget) {
+    return (
+      <div className="max-w-3xl">
+        <button
+          onClick={() => setMode("list")}
+          className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline mb-4"
+        >
+          ← Volver a Carreras
+        </button>
+        <div className="flex items-center gap-3 mb-6">
+          <h1 className="text-xl font-bold text-neutral-800">
+            Materias — {detailTarget.nombre}
+          </h1>
+          <span className="font-mono text-xs bg-neutral-100 text-neutral-500 px-2 py-0.5 rounded">
+            {detailTarget.codigo}
+          </span>
+        </div>
+        <p className="text-sm text-neutral-500 mb-4">
+          Materias con docentes asignados en cada cohorte de esta carrera.
+        </p>
+        <MateriasDeCarrera carrera={detailTarget} />
+      </div>
+    );
   }
 
   if (mode !== "list") {
@@ -124,6 +156,7 @@ export function CarrerasPage() {
                     <button onClick={() => toggleEstado(carrera)} className="text-xs text-neutral-500 hover:underline">
                       {carrera.estado === "activa" ? "Desactivar" : "Activar"}
                     </button>
+                    <button onClick={() => openDetail(carrera)} className="text-xs text-violet-600 hover:underline">Materias</button>
                   </div>
                 </td>
               </tr>

@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
-from app.core.permissions import require_permission
+from app.core.permissions import require_any_permission, require_permission
 from app.models.usuario import Usuario
 from app.schemas.asignacion import AsignacionConNombres, AsignacionCreate, AsignacionRead, AsignacionUpdate
 from app.services.asignacion_service import AsignacionService
@@ -54,14 +54,15 @@ async def crear_asignacion(
 async def listar_asignaciones(
     rol_id: uuid.UUID | None = Query(default=None),
     materia_id: uuid.UUID | None = Query(default=None),
+    carrera_id: uuid.UUID | None = Query(default=None),
     vigentes_only: bool = Query(default=False),
-    _: None = Depends(require_permission("equipos:asignar")),
+    _: None = Depends(require_any_permission("equipos:asignar", "estructura:gestionar")),
     current_user: Usuario = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> list[AsignacionConNombres]:
     service = AsignacionService(session, current_user.tenant_id)
     return await service.listar_con_nombres(
-        rol_id=rol_id, materia_id=materia_id, vigentes_only=vigentes_only
+        rol_id=rol_id, materia_id=materia_id, carrera_id=carrera_id, vigentes_only=vigentes_only
     )
 
 
