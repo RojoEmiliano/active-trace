@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAsignaciones, useRoles, useCrearAsignacion } from "../hooks/useEquipos";
-import { useUsuariosAdmin, useCohortes, useMaterias } from "@/shared/hooks";
+import { useCohortes, useMaterias } from "@/shared/hooks";
 import type { AsignacionRead } from "../types";
+
+const ROLES_EXCLUIDOS = ["ALUMNO"];
 
 interface NuevaAsignForm {
   usuario_id: string;
@@ -27,7 +29,6 @@ export function EquiposPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const { data: roles } = useRoles();
-  const { data: usuarios } = useUsuariosAdmin({ estado: "activo" });
   const { data: cohortes } = useCohortes();
   const { data: materias } = useMaterias();
   const crearMutation = useCrearAsignacion();
@@ -36,6 +37,62 @@ export function EquiposPage() {
   const filtradas = filtroEstado
     ? asignaciones.filter((a) => a.estado_vigencia === filtroEstado)
     : asignaciones;
+
+  // Docentes y administrativos: usuarios con rol no-ALUMNO, con sus roles listados
+  const docentesYAdmin = useMemo(() => {
+    const seen = new Map<string, { id: string; nombre: string; apellidos: string; roles: string[] }>();
+    for (const a of asignaciones) {
+      if (!a.usuario_id || !a.rol_nombre) continue;
+      if (ROLES_EXCLUIDOS.includes(a.rol_nombre.toUpperCase())) continue;
+      const entry = seen.get(a.usuario_id);
+      if (entry) {
+        if (!entry.roles.includes(a.rol_nombre)) entry.roles.push(a.rol_nombre);
+      } else {
+        seen.set(a.usuario_id, {
+          id: a.usuario_id,
+          nombre: a.usuario_nombre ?? "",
+          apellidos: a.usuario_apellidos ?? "",
+          roles: [a.rol_nombre],
+        });
+      }
+    }
+    return Array.from(seen.values()).sort((a, b) => a.apellidos.localeCompare(b.apellidos));
+  }, [asignaciones]);
+
+  // Cascading filter: materia ↔ cohorte via asignaciones existentes
+  const cohortesPermitidas = useMemo<Set<string> | null>(() => {
+    if (!form.materia_id) return null;
+    return new Set(
+      asignaciones
+        .filter(a => a.materia_id === form.materia_id && a.cohorte_id)
+        .map(a => a.cohorte_id as string)
+    );
+  }, [asignaciones, form.materia_id]);
+
+  const materiasPermitidas = useMemo<Set<string> | null>(() => {
+    if (!form.cohorte_id) return null;
+    return new Set(
+      asignaciones
+        .filter(a => a.cohorte_id === form.cohorte_id && a.materia_id)
+        .map(a => a.materia_id as string)
+    );
+  }, [asignaciones, form.cohorte_id]);
+
+  // Auto-limpiar selección inválida al cambiar el otro filtro
+  useEffect(() => {
+    if (form.materia_id && materiasPermitidas && !materiasPermitidas.has(form.materia_id)) {
+      setForm(p => ({ ...p, materia_id: "" }));
+    }
+  }, [materiasPermitidas, form.materia_id]);
+
+  useEffect(() => {
+    if (form.cohorte_id && cohortesPermitidas && !cohortesPermitidas.has(form.cohorte_id)) {
+      setForm(p => ({ ...p, cohorte_id: "" }));
+    }
+  }, [cohortesPermitidas, form.cohorte_id]);
+
+  const materiasFiltradas = materias?.filter(m => !materiasPermitidas || materiasPermitidas.has(m.id)) ?? [];
+  const cohortesFiltradas = cohortes?.filter(c => !cohortesPermitidas || cohortesPermitidas.has(c.id)) ?? [];
 
   function handleField(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
     const { name, value } = e.target;
@@ -109,9 +166,10 @@ export function EquiposPage() {
               <select name="usuario_id" value={form.usuario_id} onChange={handleField} required
                 className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
                 <option value="">Seleccioná un docente</option>
-                {usuarios?.map((u) => (
+                {docentesYAdmin.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {[u.apellidos, u.nombre].filter(Boolean).join(", ") || u.email}
+                    {[u.apellidos, u.nombre].filter(Boolean).join(", ")}
+                    {u.roles.length > 0 ? ` · ${u.roles.join(" / ")}` : ""}
                   </option>
                 ))}
               </select>
@@ -137,24 +195,38 @@ export function EquiposPage() {
                 className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-neutral-700 mb-1">Materia (opcional)</label>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">
+                Materia <span className="text-neutral-400 font-normal">(opcional)</span>
+              </label>
               <select name="materia_id" value={form.materia_id} onChange={handleField}
                 className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
                 <option value="">Sin materia</option>
-                {materias?.map((m) => (
+                {materiasFiltradas.map((m) => (
                   <option key={m.id} value={m.id}>{m.nombre}</option>
                 ))}
               </select>
+              {materiasPermitidas !== null && (
+                <p className="text-xs text-neutral-400 mt-1">
+                  {materiasFiltradas.length} disponible{materiasFiltradas.length !== 1 ? "s" : ""}
+                </p>
+              )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-neutral-700 mb-1">Cohorte (opcional)</label>
+              <label className="block text-sm font-medium text-neutral-700 mb-1">
+                Cohorte <span className="text-neutral-400 font-normal">(opcional)</span>
+              </label>
               <select name="cohorte_id" value={form.cohorte_id} onChange={handleField}
                 className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
                 <option value="">Sin cohorte</option>
-                {cohortes?.map((c) => (
+                {cohortesFiltradas.map((c) => (
                   <option key={c.id} value={c.id}>{c.nombre}</option>
                 ))}
               </select>
+              {cohortesPermitidas !== null && (
+                <p className="text-xs text-neutral-400 mt-1">
+                  {cohortesFiltradas.length} disponible{cohortesFiltradas.length !== 1 ? "s" : ""}
+                </p>
+              )}
             </div>
           </div>
           {formError && <p className="mt-3 text-sm text-red-600">{formError}</p>}
