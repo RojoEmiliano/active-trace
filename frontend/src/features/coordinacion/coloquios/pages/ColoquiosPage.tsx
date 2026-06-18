@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { useQuery } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { convocatoriaFormSchema, type ConvocatoriaForm, type ConvocatoriaOut } from "../types";
 import {
@@ -10,6 +11,12 @@ import {
   useDeleteConvocatoria,
 } from "../hooks/useColoquios";
 import { useMaterias, useCohortes } from "@/shared/hooks";
+import { apiClient } from "@/shared/services/api";
+
+interface AsignacionRelacion {
+  materia_id: string | null;
+  cohorte_id: string | null;
+}
 
 type Mode = "list" | "create" | "edit";
 
@@ -25,10 +32,21 @@ export function ColoquiosPage() {
   const [mode, setMode] = useState<Mode>("list");
   const [editTarget, setEditTarget] = useState<ConvocatoriaOut | null>(null);
 
+  const { data: todasAsignaciones } = useQuery<AsignacionRelacion[]>({
+    queryKey: ["coloquios", "asignaciones-relaciones"],
+    queryFn: async () => {
+      const { data } = await apiClient.get<AsignacionRelacion[]>("/api/v1/asignaciones/");
+      return data;
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
   const {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<ConvocatoriaForm>({
     resolver: zodResolver(convocatoriaFormSchema),
@@ -41,6 +59,42 @@ export function ColoquiosPage() {
       cupos_por_dia: 0,
     },
   });
+
+  const watchedMateria = watch("materia_id");
+  const watchedCohorte = watch("cohorte_id");
+
+  const cohortesPermitidas = useMemo<Set<string> | null>(() => {
+    if (!todasAsignaciones || !watchedMateria) return null;
+    return new Set(
+      todasAsignaciones
+        .filter(a => a.materia_id === watchedMateria && a.cohorte_id)
+        .map(a => a.cohorte_id as string)
+    );
+  }, [todasAsignaciones, watchedMateria]);
+
+  const materiasPermitidas = useMemo<Set<string> | null>(() => {
+    if (!todasAsignaciones || !watchedCohorte) return null;
+    return new Set(
+      todasAsignaciones
+        .filter(a => a.cohorte_id === watchedCohorte && a.materia_id)
+        .map(a => a.materia_id as string)
+    );
+  }, [todasAsignaciones, watchedCohorte]);
+
+  useEffect(() => {
+    if (watchedMateria && materiasPermitidas && !materiasPermitidas.has(watchedMateria)) {
+      setValue("materia_id", "");
+    }
+  }, [materiasPermitidas, watchedMateria, setValue]);
+
+  useEffect(() => {
+    if (watchedCohorte && cohortesPermitidas && !cohortesPermitidas.has(watchedCohorte)) {
+      setValue("cohorte_id", "");
+    }
+  }, [cohortesPermitidas, watchedCohorte, setValue]);
+
+  const materiasFiltradas = materias.filter(m => !materiasPermitidas || materiasPermitidas.has(m.id));
+  const cohortesFiltradas = cohortes.filter(c => !cohortesPermitidas || cohortesPermitidas.has(c.id));
 
   function openCreate() {
     reset({
@@ -109,10 +163,15 @@ export function ColoquiosPage() {
               className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
             >
               <option value="">Seleccioná una materia</option>
-              {materias.map((m) => (
+              {materiasFiltradas.map((m) => (
                 <option key={m.id} value={m.id}>{m.nombre}</option>
               ))}
             </select>
+            {materiasPermitidas !== null && (
+              <p className="mt-1 text-xs text-neutral-400">
+                {materiasFiltradas.length} disponible{materiasFiltradas.length !== 1 ? "s" : ""}
+              </p>
+            )}
             {errors.materia_id && (
               <p className="mt-1 text-xs text-red-600">{errors.materia_id.message}</p>
             )}
@@ -127,10 +186,15 @@ export function ColoquiosPage() {
               className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
             >
               <option value="">Seleccioná una cohorte</option>
-              {cohortes.map((c) => (
+              {cohortesFiltradas.map((c) => (
                 <option key={c.id} value={c.id}>{c.nombre}</option>
               ))}
             </select>
+            {cohortesPermitidas !== null && (
+              <p className="mt-1 text-xs text-neutral-400">
+                {cohortesFiltradas.length} disponible{cohortesFiltradas.length !== 1 ? "s" : ""}
+              </p>
+            )}
             {errors.cohorte_id && (
               <p className="mt-1 text-xs text-red-600">{errors.cohorte_id.message}</p>
             )}

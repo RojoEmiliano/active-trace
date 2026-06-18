@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   useCohortes,
   useMaterias,
@@ -8,6 +9,12 @@ import {
   useDeleteFecha,
 } from "../hooks/useAdmin";
 import type { FechaAcademicaData, TipoFecha } from "../services/fechasAcademicasService";
+import { apiClient } from "@/shared/services/api";
+
+interface AsignacionRelacion {
+  materia_id: string | null;
+  cohorte_id: string | null;
+}
 
 const TIPOS: TipoFecha[] = ["Parcial", "TP", "Coloquio", "Recuperatorio"];
 
@@ -44,6 +51,83 @@ export function FechasAcademicasPage() {
 
   const { data: materias } = useMaterias();
   const { data: cohortes } = useCohortes();
+
+  const { data: todasAsignaciones } = useQuery<AsignacionRelacion[]>({
+    queryKey: ["fechas-academicas", "asignaciones-relaciones"],
+    queryFn: async () => {
+      const { data } = await apiClient.get<AsignacionRelacion[]>("/api/v1/asignaciones/");
+      return data;
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
+  // Cascada para el formulario de creación
+  const createCohortesPermitidas = useMemo<Set<string> | null>(() => {
+    if (!todasAsignaciones || !createForm.materia_id) return null;
+    return new Set(
+      todasAsignaciones
+        .filter(a => a.materia_id === createForm.materia_id && a.cohorte_id)
+        .map(a => a.cohorte_id as string)
+    );
+  }, [todasAsignaciones, createForm.materia_id]);
+
+  const createMateriasPermitidas = useMemo<Set<string> | null>(() => {
+    if (!todasAsignaciones || !createForm.cohorte_id) return null;
+    return new Set(
+      todasAsignaciones
+        .filter(a => a.cohorte_id === createForm.cohorte_id && a.materia_id)
+        .map(a => a.materia_id as string)
+    );
+  }, [todasAsignaciones, createForm.cohorte_id]);
+
+  useEffect(() => {
+    if (createForm.materia_id && createMateriasPermitidas && !createMateriasPermitidas.has(createForm.materia_id)) {
+      setCreateForm(p => ({ ...p, materia_id: "" }));
+    }
+  }, [createMateriasPermitidas, createForm.materia_id]);
+
+  useEffect(() => {
+    if (createForm.cohorte_id && createCohortesPermitidas && !createCohortesPermitidas.has(createForm.cohorte_id)) {
+      setCreateForm(p => ({ ...p, cohorte_id: "" }));
+    }
+  }, [createCohortesPermitidas, createForm.cohorte_id]);
+
+  // Cascada para la barra de filtros
+  const filtroCohortesPermitidas = useMemo<Set<string> | null>(() => {
+    if (!todasAsignaciones || !filtros.materia_id) return null;
+    return new Set(
+      todasAsignaciones
+        .filter(a => a.materia_id === filtros.materia_id && a.cohorte_id)
+        .map(a => a.cohorte_id as string)
+    );
+  }, [todasAsignaciones, filtros.materia_id]);
+
+  const filtroMateriasPermitidas = useMemo<Set<string> | null>(() => {
+    if (!todasAsignaciones || !filtros.cohorte_id) return null;
+    return new Set(
+      todasAsignaciones
+        .filter(a => a.cohorte_id === filtros.cohorte_id && a.materia_id)
+        .map(a => a.materia_id as string)
+    );
+  }, [todasAsignaciones, filtros.cohorte_id]);
+
+  useEffect(() => {
+    if (filtros.materia_id && filtroMateriasPermitidas && !filtroMateriasPermitidas.has(filtros.materia_id)) {
+      setFiltros(p => ({ ...p, materia_id: undefined }));
+    }
+  }, [filtroMateriasPermitidas, filtros.materia_id]);
+
+  useEffect(() => {
+    if (filtros.cohorte_id && filtroCohortesPermitidas && !filtroCohortesPermitidas.has(filtros.cohorte_id)) {
+      setFiltros(p => ({ ...p, cohorte_id: undefined }));
+    }
+  }, [filtroCohortesPermitidas, filtros.cohorte_id]);
+
+  const createMateriasFiltradas = materias?.filter(m => !createMateriasPermitidas || createMateriasPermitidas.has(m.id)) ?? [];
+  const createCohortesFiltradas = cohortes?.filter(c => !createCohortesPermitidas || createCohortesPermitidas.has(c.id)) ?? [];
+  const filtroMateriasFiltradas = materias?.filter(m => !filtroMateriasPermitidas || filtroMateriasPermitidas.has(m.id)) ?? [];
+  const filtroCohortesFiltradas = cohortes?.filter(c => !filtroCohortesPermitidas || filtroCohortesPermitidas.has(c.id)) ?? [];
+
   const { data: fechas, isLoading } = useFechasAcademicas(
     Object.keys(filtros).length ? filtros : undefined
   );
@@ -142,16 +226,26 @@ export function FechasAcademicasPage() {
               <select name="materia_id" value={createForm.materia_id} onChange={handleCreateField} required
                 className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
                 <option value="">Seleccioná</option>
-                {materias?.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+                {createMateriasFiltradas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
               </select>
+              {createMateriasPermitidas !== null && (
+                <p className="mt-1 text-xs text-neutral-400">
+                  {createMateriasFiltradas.length} disponible{createMateriasFiltradas.length !== 1 ? "s" : ""}
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-sm font-medium text-neutral-700 mb-1">Cohorte *</label>
               <select name="cohorte_id" value={createForm.cohorte_id} onChange={handleCreateField} required
                 className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
                 <option value="">Seleccioná</option>
-                {cohortes?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                {createCohortesFiltradas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
               </select>
+              {createCohortesPermitidas !== null && (
+                <p className="mt-1 text-xs text-neutral-400">
+                  {createCohortesFiltradas.length} disponible{createCohortesFiltradas.length !== 1 ? "s" : ""}
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-sm font-medium text-neutral-700 mb-1">Tipo *</label>
@@ -201,18 +295,18 @@ export function FechasAcademicasPage() {
       )}
 
       {/* Filtros */}
-      <div className="flex gap-3 mb-4">
+      <div className="flex gap-3 mb-4 flex-wrap">
         <select value={filtros.materia_id ?? ""}
           onChange={(e) => setFiltros((p) => ({ ...p, materia_id: e.target.value || undefined }))}
           className="border border-neutral-300 rounded-lg px-3 py-2 text-sm">
           <option value="">Todas las materias</option>
-          {materias?.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+          {filtroMateriasFiltradas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
         </select>
         <select value={filtros.cohorte_id ?? ""}
           onChange={(e) => setFiltros((p) => ({ ...p, cohorte_id: e.target.value || undefined }))}
           className="border border-neutral-300 rounded-lg px-3 py-2 text-sm">
           <option value="">Todas las cohortes</option>
-          {cohortes?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          {filtroCohortesFiltradas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
         </select>
         <select value={filtros.tipo ?? ""}
           onChange={(e) => setFiltros((p) => ({ ...p, tipo: (e.target.value as TipoFecha) || undefined }))}
