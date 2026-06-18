@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.calificacion import Calificacion
 from app.models.cohorte import Cohorte
 from app.models.materia import Materia
+from app.models.umbral_materia import UmbralMateria
 from app.repositories.entrada_padron_repo import EntradaPadronRepository
 from app.schemas.alumno import CalificacionAlumnoItem, MateriaAlumnoItem, SituacionAlumnoSchema
 
@@ -52,6 +53,10 @@ class AlumnoService:
                 for c in calificaciones_db
             ]
 
+            umbral_pct, estado_atraso = await self._calcular_estado_atraso(
+                calificaciones_db, calificaciones
+            )
+
             materias.append(
                 MateriaAlumnoItem(
                     materia_id=materia.id,
@@ -63,6 +68,8 @@ class AlumnoService:
                     calificaciones=calificaciones,
                     total=len(calificaciones),
                     aprobadas=sum(1 for c in calificaciones if c.aprobado),
+                    umbral_pct=umbral_pct,
+                    estado_atraso=estado_atraso,
                 )
             )
 
@@ -71,3 +78,36 @@ class AlumnoService:
             apellidos=apellidos,
             materias=materias,
         )
+
+    async def _calcular_estado_atraso(
+        self,
+        calificaciones_db: list[Calificacion],
+        calificaciones: list[CalificacionAlumnoItem],
+    ) -> tuple[int | None, str]:
+        """Devuelve (umbral_pct, estado_atraso) usando el umbral real del docente.
+
+        estado_atraso: "al_dia" | "atrasado" | "sin_datos"
+        sin_datos → sin calificaciones o sin umbral configurado.
+        """
+        if not calificaciones_db:
+            return None, "sin_datos"
+
+        asignacion_id = calificaciones_db[0].asignacion_id
+        umbral_result = await self._session.execute(
+            select(UmbralMateria).where(
+                UmbralMateria.tenant_id == self._tenant_id,
+                UmbralMateria.asignacion_id == asignacion_id,
+            )
+        )
+        umbral = umbral_result.scalar_one_or_none()
+        if umbral is None:
+            return None, "sin_datos"
+
+        total = len(calificaciones)
+        if total == 0:
+            return umbral.umbral_pct, "sin_datos"
+
+        aprobadas = sum(1 for c in calificaciones if c.aprobado)
+        pct_alumno = (aprobadas / total) * 100
+        estado = "al_dia" if pct_alumno >= umbral.umbral_pct else "atrasado"
+        return umbral.umbral_pct, estado

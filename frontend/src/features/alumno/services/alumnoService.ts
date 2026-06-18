@@ -17,6 +17,8 @@ export interface MateriaAlumnoItem {
   calificaciones: CalificacionAlumnoItem[];
   total: number;
   aprobadas: number;
+  umbral_pct: number | null;
+  estado_atraso: "al_dia" | "atrasado" | "sin_datos";
 }
 
 export interface SituacionAlumno {

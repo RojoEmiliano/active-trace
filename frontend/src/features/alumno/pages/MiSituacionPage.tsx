@@ -1,12 +1,35 @@
 import { useMiSituacion } from "../hooks/useAlumno";
 import type { MateriaAlumnoItem } from "../services/alumnoService";
 
-function EstadoBadge({ aprobadas, total }: { aprobadas: number; total: number }) {
-  if (total === 0) return <span className="text-xs text-neutral-400">Sin actividades</span>;
+function AtrasoStatus({ materia }: { materia: MateriaAlumnoItem }) {
+  const { estado_atraso, umbral_pct, aprobadas, total } = materia;
+
+  if (total === 0) {
+    return <span className="text-xs text-neutral-400">Sin actividades</span>;
+  }
+
   const pct = Math.round((aprobadas / total) * 100);
-  const color = pct >= 75 ? "bg-green-100 text-green-700" : pct >= 50 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700";
+  const umbralLabel = umbral_pct !== null ? ` (umbral ${umbral_pct}%)` : "";
+
+  if (estado_atraso === "al_dia") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
+        Al día · {aprobadas}/{total} ({pct}%){umbralLabel}
+      </span>
+    );
+  }
+
+  if (estado_atraso === "atrasado") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">
+        Atrasado · {aprobadas}/{total} ({pct}%){umbralLabel}
+      </span>
+    );
+  }
+
+  // sin_datos — hay calificaciones pero no hay umbral configurado por el docente
   return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${color}`}>
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-neutral-100 text-neutral-500">
       {aprobadas}/{total} aprobadas ({pct}%)
     </span>
   );
@@ -22,7 +45,7 @@ function MateriaCard({ materia }: { materia: MateriaAlumnoItem }) {
         </div>
         <div className="ml-auto flex items-center gap-2">
           <span className="text-xs text-neutral-500">{materia.cohorte_nombre} · {materia.cohorte_anio}</span>
-          <EstadoBadge aprobadas={materia.aprobadas} total={materia.total} />
+          <AtrasoStatus materia={materia} />
         </div>
       </div>
       {materia.calificaciones.length > 0 ? (

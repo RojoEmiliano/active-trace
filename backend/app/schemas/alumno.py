@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -27,6 +28,8 @@ class MateriaAlumnoItem(BaseModel):
     calificaciones: list[CalificacionAlumnoItem]
     total: int
     aprobadas: int
+    umbral_pct: int | None = None
+    estado_atraso: Literal["al_dia", "atrasado", "sin_datos"] = "sin_datos"
 
 
 class SituacionAlumnoSchema(BaseModel):
