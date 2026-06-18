@@ -3,11 +3,18 @@
  * Permiso requerido: padron:cargar (guard en router).
  * DESVIACIÓN: sync-moodle requiere course_id, moodle_base_url, moodle_token (ver PadronSyncMoodleInput).
  */
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { FileUploadZone } from "@/features/comision/components/FileUploadZone";
 import { useMaterias, useCohortes } from "@/shared/hooks";
 import { usePadronPreview, useConfirmarPadron, useSyncMoodle } from "../hooks/usePadron";
 import type { PadronCargaPreview, VersionPadronRead } from "../types";
+import { apiClient } from "@/shared/services/api";
+
+interface AsignacionRelacion {
+  materia_id: string | null;
+  cohorte_id: string | null;
+}
 
 export function PadronImportPage() {
   const [cohorteId, setCohorteId] = useState("");
@@ -23,6 +30,48 @@ export function PadronImportPage() {
 
   const { data: cohortes } = useCohortes();
   const { data: materias } = useMaterias();
+
+  const { data: todasAsignaciones } = useQuery<AsignacionRelacion[]>({
+    queryKey: ["padron", "asignaciones-relaciones"],
+    queryFn: async () => {
+      const { data } = await apiClient.get<AsignacionRelacion[]>("/api/v1/asignaciones/");
+      return data;
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const cohortesPermitidas = useMemo<Set<string> | null>(() => {
+    if (!todasAsignaciones || !materiaId) return null;
+    return new Set(
+      todasAsignaciones
+        .filter(a => a.materia_id === materiaId && a.cohorte_id)
+        .map(a => a.cohorte_id as string)
+    );
+  }, [todasAsignaciones, materiaId]);
+
+  const materiasPermitidas = useMemo<Set<string> | null>(() => {
+    if (!todasAsignaciones || !cohorteId) return null;
+    return new Set(
+      todasAsignaciones
+        .filter(a => a.cohorte_id === cohorteId && a.materia_id)
+        .map(a => a.materia_id as string)
+    );
+  }, [todasAsignaciones, cohorteId]);
+
+  useEffect(() => {
+    if (materiaId && materiasPermitidas && !materiasPermitidas.has(materiaId)) {
+      setMateriaId("");
+    }
+  }, [materiasPermitidas, materiaId]);
+
+  useEffect(() => {
+    if (cohorteId && cohortesPermitidas && !cohortesPermitidas.has(cohorteId)) {
+      setCohorteId("");
+    }
+  }, [cohortesPermitidas, cohorteId]);
+
+  const materiasFiltradas = materias?.filter(m => !materiasPermitidas || materiasPermitidas.has(m.id)) ?? [];
+  const cohortesFiltradas = cohortes?.filter(c => !cohortesPermitidas || cohortesPermitidas.has(c.id)) ?? [];
 
   const previewMutation = usePadronPreview();
   const confirmarMutation = useConfirmarPadron();
@@ -87,10 +136,15 @@ export function PadronImportPage() {
             className="w-full border border-neutral-300 rounded-md px-3 py-2 text-sm"
           >
             <option value="">Seleccioná una cohorte</option>
-            {cohortes?.map((c) => (
+            {cohortesFiltradas.map((c) => (
               <option key={c.id} value={c.id}>{c.nombre} ({c.anio})</option>
             ))}
           </select>
+          {cohortesPermitidas !== null && (
+            <p className="mt-1 text-xs text-neutral-400">
+              {cohortesFiltradas.length} disponible{cohortesFiltradas.length !== 1 ? "s" : ""}
+            </p>
+          )}
         </div>
         <div>
           <label className="block text-sm font-medium text-neutral-700 mb-1">Materia</label>
@@ -100,10 +154,15 @@ export function PadronImportPage() {
             className="w-full border border-neutral-300 rounded-md px-3 py-2 text-sm"
           >
             <option value="">Seleccioná una materia</option>
-            {materias?.map((m) => (
+            {materiasFiltradas.map((m) => (
               <option key={m.id} value={m.id}>{m.nombre}</option>
             ))}
           </select>
+          {materiasPermitidas !== null && (
+            <p className="mt-1 text-xs text-neutral-400">
+              {materiasFiltradas.length} disponible{materiasFiltradas.length !== 1 ? "s" : ""}
+            </p>
+          )}
         </div>
       </section>
 
