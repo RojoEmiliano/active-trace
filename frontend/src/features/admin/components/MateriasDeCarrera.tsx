@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Carrera } from "../types";
-import { useCohortes, useAsignaciones, useMaterias, useUsuariosAdmin } from "@/shared/hooks";
-import { useCrearAsignacion, useRoles } from "@/features/coordinacion/equipos/hooks/useEquipos";
+import { useCohortes, useAsignaciones, useMaterias } from "@/shared/hooks";
+import { useCrearAsignacion, useRoles, useAsignaciones as useEquipoAsignaciones } from "@/features/coordinacion/equipos/hooks/useEquipos";
 
 interface AsignarFormProps {
   carreraId: string;
@@ -10,13 +10,27 @@ interface AsignarFormProps {
   onClose: () => void;
 }
 
+const ROLES_DOCENTES = ["TUTOR", "PROFESOR"];
+
 function AsignarForm({ carreraId, cohorteId, onClose }: AsignarFormProps) {
   const { data: roles } = useRoles();
   const { data: materias } = useMaterias();
-  const { data: todosUsuarios } = useUsuariosAdmin();
-  const usuarios = todosUsuarios?.filter((u) => u.facturador && u.estado === "activo");
+  const { data: todasAsignaciones } = useEquipoAsignaciones();
   const crearMutation = useCrearAsignacion();
   const qc = useQueryClient();
+
+  const docentes = useMemo(() => {
+    const seen = new Set<string>();
+    const result: Array<{ id: string; nombre: string; apellidos: string }> = [];
+    for (const a of todasAsignaciones ?? []) {
+      if (!a.usuario_id || !a.rol_nombre) continue;
+      if (!ROLES_DOCENTES.includes(a.rol_nombre.toUpperCase())) continue;
+      if (seen.has(a.usuario_id)) continue;
+      seen.add(a.usuario_id);
+      result.push({ id: a.usuario_id, nombre: a.usuario_nombre ?? "", apellidos: a.usuario_apellidos ?? "" });
+    }
+    return result.sort((a, b) => a.apellidos.localeCompare(b.apellidos));
+  }, [todasAsignaciones]);
 
   const [form, setForm] = useState({
     usuario_id: "",
@@ -33,8 +47,8 @@ function AsignarForm({ carreraId, cohorteId, onClose }: AsignarFormProps) {
     e.preventDefault();
     crearMutation.mutate(
       {
-        usuario_id: form.usuario_id,
-        rol_id: form.rol_id,
+        usuario_id: form.usuario_id || undefined,
+        rol_id: form.rol_id || undefined,
         materia_id: form.materia_id,
         carrera_id: carreraId,
         cohorte_id: cohorteId,
@@ -51,42 +65,12 @@ function AsignarForm({ carreraId, cohorteId, onClose }: AsignarFormProps) {
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="px-4 py-3 bg-violet-50 border-t border-violet-100 space-y-3">
-      <p className="text-xs font-semibold text-violet-700">Asignar docente a materia</p>
+      <p className="text-xs font-semibold text-violet-700">Agregar materia a cohorte</p>
       <div className="grid grid-cols-2 gap-2">
-        <div>
-          <label className="block text-xs text-neutral-600 mb-1">Docente</label>
-          <select
-            className="w-full border border-neutral-300 rounded px-2 py-1.5 text-xs bg-white"
-            value={form.usuario_id}
-            onChange={(e) => set("usuario_id", e.target.value)}
-            required
-          >
-            <option value="">Seleccionar…</option>
-            {usuarios?.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.apellidos ?? ""}, {u.nombre ?? u.email}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs text-neutral-600 mb-1">Rol</label>
-          <select
-            className="w-full border border-neutral-300 rounded px-2 py-1.5 text-xs bg-white"
-            value={form.rol_id}
-            onChange={(e) => set("rol_id", e.target.value)}
-            required
-          >
-            <option value="">Seleccionar…</option>
-            {roles?.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs text-neutral-600 mb-1">Materia</label>
+        <div className="col-span-2">
+          <label className="block text-xs text-neutral-600 mb-1">
+            Materia <span className="text-red-500">*</span>
+          </label>
           <select
             className="w-full border border-neutral-300 rounded px-2 py-1.5 text-xs bg-white"
             value={form.materia_id}
@@ -97,6 +81,36 @@ function AsignarForm({ carreraId, cohorteId, onClose }: AsignarFormProps) {
             {materias?.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs text-neutral-600 mb-1">Docente <span className="text-neutral-400">(opcional)</span></label>
+          <select
+            className="w-full border border-neutral-300 rounded px-2 py-1.5 text-xs bg-white"
+            value={form.usuario_id}
+            onChange={(e) => set("usuario_id", e.target.value)}
+          >
+            <option value="">Sin asignar</option>
+            {docentes.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.apellidos}, {d.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs text-neutral-600 mb-1">Rol <span className="text-neutral-400">(opcional)</span></label>
+          <select
+            className="w-full border border-neutral-300 rounded px-2 py-1.5 text-xs bg-white"
+            value={form.rol_id}
+            onChange={(e) => set("rol_id", e.target.value)}
+          >
+            <option value="">Sin asignar</option>
+            {roles?.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.nombre}
               </option>
             ))}
           </select>
@@ -125,11 +139,11 @@ function AsignarForm({ carreraId, cohorteId, onClose }: AsignarFormProps) {
           disabled={crearMutation.isPending}
           className="px-3 py-1.5 text-xs bg-violet-600 text-white rounded hover:bg-violet-700 disabled:opacity-50"
         >
-          {crearMutation.isPending ? "Guardando…" : "Asignar"}
+          {crearMutation.isPending ? "Guardando…" : "Agregar"}
         </button>
       </div>
       {crearMutation.isError && (
-        <p className="text-xs text-red-600">Error al crear la asignación. Verificá que no exista una igual.</p>
+        <p className="text-xs text-red-600">Error al crear. Verificá que la materia no esté ya agregada en esta cohorte.</p>
       )}
     </form>
   );
@@ -184,7 +198,7 @@ export function MateriasDeCarrera({ carrera }: { carrera: Carrera }) {
                 onClick={() => setAsignarCohorteId(isAsignando ? null : cohorte.id)}
                 className="ml-auto text-xs text-violet-600 hover:underline font-medium"
               >
-                {isAsignando ? "Cancelar" : "+ Asignar docente"}
+                {isAsignando ? "Cancelar" : "+ Agregar materia"}
               </button>
             </div>
             {materias.length > 0 ? (

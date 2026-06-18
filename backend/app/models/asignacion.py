@@ -35,7 +35,8 @@ class Asignacion(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftDel
     No se almacena como columna — evita sincronización manual ante cambios de fecha.
 
     Restricciones:
-      - usuario_id, rol_id, desde: obligatorios.
+      - desde: obligatorio.
+      - usuario_id, rol_id: opcionales — NULL representa una materia planificada sin docente.
       - hasta = NULL: asignación abierta (sin fecha de vencimiento).
       - comisiones: ARRAY de strings PostgreSQL (puede ser lista vacía).
       - responsable_id: FK self-referencial a usuarios.id (jerarquía docente; nullable).
@@ -50,15 +51,17 @@ class Asignacion(Base, UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, SoftDel
         {"comment": "Asignación usuario ↔ rol ↔ contexto académico con vigencia temporal"},
     )
 
-    usuario_id: Mapped[uuid.UUID] = mapped_column(
+    usuario_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("usuarios.id"),
-        nullable=False,
-        comment="FK → Usuario asignado",
+        nullable=True,
+        default=None,
+        comment="FK → Usuario asignado (nullable: materia planificada sin docente)",
     )
-    rol_id: Mapped[uuid.UUID] = mapped_column(
+    rol_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("roles.id"),
-        nullable=False,
-        comment="FK → Rol asignado (fuente de permisos RBAC)",
+        nullable=True,
+        default=None,
+        comment="FK → Rol asignado (nullable cuando usuario_id es NULL)",
     )
 
     # Contexto académico — todos nullable (un ADMIN global no tiene contexto)

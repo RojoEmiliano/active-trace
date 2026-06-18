@@ -12,8 +12,8 @@ const BASE = "/api/v1/equipos";
 export interface RolItem { id: string; nombre: string; }
 
 export interface AsignacionCreatePayload {
-  usuario_id: string;
-  rol_id: string;
+  usuario_id?: string;
+  rol_id?: string;
   desde: string;
   hasta?: string;
   cohorte_id?: string;

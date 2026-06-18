@@ -128,8 +128,8 @@ class AsignacionRepository(BaseRepository[Asignacion]):
                 Rol.nombre.label("r_nombre"),
                 MateriAlias.nombre.label("m_nombre"),
             )
-            .join(Usuario, Asignacion.usuario_id == Usuario.id)
-            .join(Rol, Asignacion.rol_id == Rol.id)
+            .outerjoin(Usuario, Asignacion.usuario_id == Usuario.id)
+            .outerjoin(Rol, Asignacion.rol_id == Rol.id)
             .outerjoin(MateriAlias, Asignacion.materia_id == MateriAlias.id)
             .where(
                 Asignacion.tenant_id == self._tenant_id,

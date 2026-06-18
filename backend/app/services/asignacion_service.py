@@ -29,13 +29,15 @@ class AsignacionService:
         self._repo = AsignacionRepository(session, tenant_id)
 
     async def crear(self, body: AsignacionCreate, actor_id: uuid.UUID) -> Asignacion:
-        usuario_repo = UsuarioRepository(self._session, self._tenant_id)
-        if await usuario_repo.get_by_id(body.usuario_id) is None:
-            raise HTTPException(status_code=404, detail="Usuario no encontrado")
+        if body.usuario_id is not None:
+            usuario_repo = UsuarioRepository(self._session, self._tenant_id)
+            if await usuario_repo.get_by_id(body.usuario_id) is None:
+                raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
-        rol_repo = RolRepository(self._session, self._tenant_id)
-        if await rol_repo.get_by_id(body.rol_id) is None:
-            raise HTTPException(status_code=404, detail="Rol no encontrado")
+        if body.rol_id is not None:
+            rol_repo = RolRepository(self._session, self._tenant_id)
+            if await rol_repo.get_by_id(body.rol_id) is None:
+                raise HTTPException(status_code=404, detail="Rol no encontrado")
 
         asignacion = Asignacion(
             usuario_id=body.usuario_id,
@@ -57,8 +59,8 @@ class AsignacionService:
             tenant_id=self._tenant_id,
             accion="ASIGNACION_CREAR",
             detalle={
-                "usuario_id": str(body.usuario_id),
-                "rol_id": str(body.rol_id),
+                "usuario_id": str(body.usuario_id) if body.usuario_id else None,
+                "rol_id": str(body.rol_id) if body.rol_id else None,
                 "desde": str(body.desde),
             },
         )

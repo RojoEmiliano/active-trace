@@ -10,8 +10,8 @@ from pydantic import BaseModel, ConfigDict
 class AsignacionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    usuario_id: uuid.UUID
-    rol_id: uuid.UUID
+    usuario_id: uuid.UUID | None = None
+    rol_id: uuid.UUID | None = None
     desde: date
     hasta: date | None = None
     materia_id: uuid.UUID | None = None
@@ -37,8 +37,8 @@ class AsignacionRead(BaseModel):
 
     id: uuid.UUID
     tenant_id: uuid.UUID
-    usuario_id: uuid.UUID
-    rol_id: uuid.UUID
+    usuario_id: uuid.UUID | None
+    rol_id: uuid.UUID | None
     desde: date
     hasta: date | None
     materia_id: uuid.UUID | None
@@ -52,17 +52,17 @@ class AsignacionRead(BaseModel):
 
 
 class AsignacionConNombres(BaseModel):
-    """AsignacionRead enriquecida con nombres resueltos (JOIN sobre usuarios, roles, materia)."""
+    """AsignacionRead enriquecida con nombres resueltos (LEFT JOIN sobre usuarios, roles, materia)."""
 
     model_config = ConfigDict(extra="forbid")
 
     id: uuid.UUID
     tenant_id: uuid.UUID
-    usuario_id: uuid.UUID
-    usuario_nombre: str
-    usuario_apellidos: str
-    rol_id: uuid.UUID
-    rol_nombre: str
+    usuario_id: uuid.UUID | None
+    usuario_nombre: str | None
+    usuario_apellidos: str | None
+    rol_id: uuid.UUID | None
+    rol_nombre: str | None
     desde: date
     hasta: date | None
     materia_id: uuid.UUID | None
