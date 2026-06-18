@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   useCarreras,
   useCohortes,
@@ -7,6 +8,13 @@ import {
   useCreatePrograma,
   useDeletePrograma,
 } from "../hooks/useAdmin";
+import { apiClient } from "@/shared/services/api";
+
+interface AsignacionRelacion {
+  materia_id: string | null;
+  carrera_id: string | null;
+  cohorte_id: string | null;
+}
 
 interface CreateForm {
   titulo: string;
@@ -27,6 +35,86 @@ export function ProgramasPage() {
   const { data: materias } = useMaterias();
   const { data: carreras } = useCarreras();
   const { data: cohortes } = useCohortes();
+
+  // Fetch all asignaciones to derive materia ↔ carrera ↔ cohorte relationships.
+  // Uses /api/v1/asignaciones/ (requires estructura:gestionar, which admin has).
+  // We bypass the shared hook's enabled-guard since we always need the full set.
+  const { data: todasAsignaciones } = useQuery<AsignacionRelacion[]>({
+    queryKey: ["programas", "asignaciones-relaciones"],
+    queryFn: async () => {
+      const { data } = await apiClient.get<AsignacionRelacion[]>("/api/v1/asignaciones/");
+      return data;
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
+  // Materias disponibles: filtradas por carrera y/o cohorte seleccionadas
+  const materiasPermitidas = useMemo<Set<string> | null>(() => {
+    if (!todasAsignaciones || (!carreraId && !cohorteId)) return null;
+    return new Set(
+      todasAsignaciones
+        .filter(a =>
+          (!carreraId || a.carrera_id === carreraId) &&
+          (!cohorteId || a.cohorte_id === cohorteId)
+        )
+        .map(a => a.materia_id)
+        .filter((id): id is string => !!id)
+    );
+  }, [todasAsignaciones, carreraId, cohorteId]);
+
+  // Carreras disponibles: filtradas por materia y/o cohorte seleccionadas
+  const carrerasPermitidas = useMemo<Set<string> | null>(() => {
+    if (!todasAsignaciones || (!materiaId && !cohorteId)) return null;
+    return new Set(
+      todasAsignaciones
+        .filter(a =>
+          (!materiaId || a.materia_id === materiaId) &&
+          (!cohorteId || a.cohorte_id === cohorteId)
+        )
+        .map(a => a.carrera_id)
+        .filter((id): id is string => !!id)
+    );
+  }, [todasAsignaciones, materiaId, cohorteId]);
+
+  // Cohortes disponibles: filtradas por materia y/o carrera seleccionadas
+  const cohortesPermitidas = useMemo<Set<string> | null>(() => {
+    if (!todasAsignaciones || (!materiaId && !carreraId)) return null;
+    return new Set(
+      todasAsignaciones
+        .filter(a =>
+          (!materiaId || a.materia_id === materiaId) &&
+          (!carreraId || a.carrera_id === carreraId)
+        )
+        .map(a => a.cohorte_id)
+        .filter((id): id is string => !!id)
+    );
+  }, [todasAsignaciones, materiaId, carreraId]);
+
+  // Si la selección actual ya no está en el conjunto permitido, la limpiamos
+  useEffect(() => {
+    if (materiaId && materiasPermitidas && !materiasPermitidas.has(materiaId)) {
+      setMateriaId("");
+      setConsultado(false);
+    }
+  }, [materiasPermitidas, materiaId]);
+
+  useEffect(() => {
+    if (carreraId && carrerasPermitidas && !carrerasPermitidas.has(carreraId)) {
+      setCarreraId("");
+      setConsultado(false);
+    }
+  }, [carrerasPermitidas, carreraId]);
+
+  useEffect(() => {
+    if (cohorteId && cohortesPermitidas && !cohortesPermitidas.has(cohorteId)) {
+      setCohorteId("");
+      setConsultado(false);
+    }
+  }, [cohortesPermitidas, cohorteId]);
+
+  const materiasFiltradas = materias?.filter(m => !materiasPermitidas || materiasPermitidas.has(m.id)) ?? [];
+  const carrerasFiltradas = carreras?.filter(c => !carrerasPermitidas || carrerasPermitidas.has(c.id)) ?? [];
+  const cohortesFiltradas = cohortes?.filter(c => !cohortesPermitidas || cohortesPermitidas.has(c.id)) ?? [];
 
   const {
     data: programa,
@@ -100,24 +188,39 @@ export function ProgramasPage() {
             <select value={materiaId} onChange={(e) => { setMateriaId(e.target.value); setConsultado(false); }}
               className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" required>
               <option value="">Seleccioná</option>
-              {materias?.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+              {materiasFiltradas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
             </select>
+            {materiasPermitidas !== null && (
+              <p className="text-xs text-neutral-400 mt-1">
+                {materiasFiltradas.length} disponible{materiasFiltradas.length !== 1 ? "s" : ""}
+              </p>
+            )}
           </div>
           <div>
             <label className="block text-sm font-medium text-neutral-700 mb-1">Carrera *</label>
             <select value={carreraId} onChange={(e) => { setCarreraId(e.target.value); setConsultado(false); }}
               className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" required>
               <option value="">Seleccioná</option>
-              {carreras?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+              {carrerasFiltradas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
+            {carrerasPermitidas !== null && (
+              <p className="text-xs text-neutral-400 mt-1">
+                {carrerasFiltradas.length} disponible{carrerasFiltradas.length !== 1 ? "s" : ""}
+              </p>
+            )}
           </div>
           <div>
             <label className="block text-sm font-medium text-neutral-700 mb-1">Cohorte *</label>
             <select value={cohorteId} onChange={(e) => { setCohorteId(e.target.value); setConsultado(false); }}
               className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" required>
               <option value="">Seleccioná</option>
-              {cohortes?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+              {cohortesFiltradas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
+            {cohortesPermitidas !== null && (
+              <p className="text-xs text-neutral-400 mt-1">
+                {cohortesFiltradas.length} disponible{cohortesFiltradas.length !== 1 ? "s" : ""}
+              </p>
+            )}
           </div>
         </div>
         <button type="submit"
