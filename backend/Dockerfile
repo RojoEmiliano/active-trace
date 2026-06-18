@@ -34,6 +34,21 @@ COPY pyproject.toml ./
 RUN pip install --upgrade pip \
     && pip install --no-cache-dir .
 
+# ── Stage 3: test ────────────────────────────────────────────────────────────
+FROM builder AS test
+
+COPY pyproject.toml ./
+RUN pip install --no-cache-dir ".[dev]"
+
+COPY app/ ./app/
+COPY alembic/ ./alembic/
+COPY tests/ ./tests/
+
+ENV PYTHONPATH="/build"
+ENV PYTHONUNBUFFERED=1
+
+CMD ["python", "-m", "pytest", "tests/", "-v", "--tb=short"]
+
 # ── Stage 2: runtime ─────────────────────────────────────────────────────────
 FROM python:3.13-slim AS runtime
 

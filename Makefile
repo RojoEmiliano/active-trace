@@ -4,8 +4,19 @@
 # Prerequisites:
 #   - Docker + docker-compose installed
 #   - backend/.env created from backend/.env.example
-#   - Python 3.13 + pip (for backend tests)
-#   - Node.js 20+ + npm (for frontend tests)
+
+# Read secrets from backend/.env (never hardcode passwords)
+-include backend/.env
+export
+
+POSTGRES_PASSWORD ?= changeme
+DB_USER           := activia
+DB_HOST           := postgres
+DB_NAME           := activia_trace
+DB_NAME_TEST      := activia_trace_test
+DB_URL            := postgresql+asyncpg://$(DB_USER):$(POSTGRES_PASSWORD)@$(DB_HOST):5432/$(DB_NAME)
+DB_URL_TEST       := postgresql+asyncpg://$(DB_USER):$(POSTGRES_PASSWORD)@$(DB_HOST):5432/$(DB_NAME_TEST)
+DOCKER_NETWORK    := $(shell docker network ls --filter name=active-trace --format '{{.Name}}' | head -1)
 
 .PHONY: help up up-d down db logs shell-api migrate migrate-status migrate-history test test-backend test-frontend test-smoke test-coverage lint
 
@@ -57,44 +68,61 @@ db:
 	@echo "Esperando que postgres esté listo..."
 	@docker-compose exec postgres pg_isready -U activia -d activia_trace || sleep 5
 	@echo "Creando base de datos de test si no existe..."
-	docker-compose exec postgres psql -U activia -c "CREATE DATABASE activia_trace_test;" 2>/dev/null || true
+	docker-compose exec postgres psql -U activia -d activia_trace -c "CREATE DATABASE activia_trace_test;" 2>/dev/null || true
 
 # ── Migraciones ───────────────────────────────────────────────────────────────
 migrate:
-	cd backend && alembic -c alembic/alembic.ini upgrade heads
+	docker-compose exec api alembic -c alembic/alembic.ini upgrade heads
 
 migrate-status:
-	cd backend && alembic -c alembic/alembic.ini current
+	docker-compose exec api alembic -c alembic/alembic.ini current
 
 migrate-history:
-	cd backend && alembic -c alembic/alembic.ini history --verbose
+	docker-compose exec api alembic -c alembic/alembic.ini history --verbose
 
 # ── Tests ─────────────────────────────────────────────────────────────────────
 test: test-backend test-frontend
 
-test-backend:
+test-backend: db
 	@echo "──────────────────────────────────────────────────────"
-	@echo " Backend tests (pytest)"
+	@echo " Backend tests (pytest — Docker)"
 	@echo "──────────────────────────────────────────────────────"
-	cd backend && python -m pytest tests/ -v --tb=short
+	docker build --target test -t activia-trace-test ./backend
+	docker run --rm --network $(shell docker network ls --filter name=active-trace --format '{{.Name}}' | head -1) \
+		-e DATABASE_URL=$(DB_URL) \
+		-e DATABASE_URL_TEST=$(DB_URL_TEST) \
+		-e SECRET_KEY=$(SECRET_KEY) \
+		-e ENCRYPTION_KEY=$(ENCRYPTION_KEY) \
+		activia-trace-test
 
 test-frontend:
 	@echo "──────────────────────────────────────────────────────"
-	@echo " Frontend tests (vitest)"
+	@echo " Frontend tests (vitest — Docker)"
 	@echo "──────────────────────────────────────────────────────"
-	cd frontend && npm run test
+	docker-compose run --rm frontend npm run test
 
 test-smoke:
 	@echo "──────────────────────────────────────────────────────"
-	@echo " Smoke tests E2E (pytest -m smoke)"
+	@echo " Smoke tests E2E (pytest -m smoke — Docker)"
 	@echo "──────────────────────────────────────────────────────"
-	cd backend && python -m pytest tests/test_smoke_e2e.py -v --tb=short -m smoke
+	docker run --rm --network $(shell docker network ls --filter name=active-trace --format '{{.Name}}' | head -1) \
+		-e DATABASE_URL=$(DB_URL) \
+		-e DATABASE_URL_TEST=$(DB_URL_TEST) \
+		-e SECRET_KEY=$(SECRET_KEY) \
+		-e ENCRYPTION_KEY=$(ENCRYPTION_KEY) \
+		activia-trace-test python -m pytest tests/test_smoke_e2e.py -v --tb=short -m smoke
 
 test-coverage:
 	@echo "──────────────────────────────────────────────────────"
-	@echo " Coverage report"
+	@echo " Coverage report (Docker)"
 	@echo "──────────────────────────────────────────────────────"
-	cd backend && python -m pytest tests/ --cov=app --cov-report=html --cov-report=term-missing
+	docker build --target test -t activia-trace-test ./backend
+	docker run --rm --network $(shell docker network ls --filter name=active-trace --format '{{.Name}}' | head -1) \
+		-e DATABASE_URL=$(DB_URL) \
+		-e DATABASE_URL_TEST=$(DB_URL_TEST) \
+		-e SECRET_KEY=$(SECRET_KEY) \
+		-e ENCRYPTION_KEY=$(ENCRYPTION_KEY) \
+		activia-trace-test python -m pytest tests/ --cov=app --cov-report=term-missing
 	cd frontend && npm run test:coverage
 
 # ── Lint / type check ─────────────────────────────────────────────────────────
