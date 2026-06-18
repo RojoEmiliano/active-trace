@@ -4,7 +4,7 @@ Crea datos de dominio completos para que cada módulo tenga datos al testear:
   - 1 carrera: Ingeniería en Sistemas de Información (ISI)
   - 2 cohortes: 2026-S1 (activa), 2025-S2 (cerrada)
   - 3 materias: Bases de Datos (BDD), Programación Avanzada (PA), Metodología (MS)
-  - Asignaciones: coordinador → BDD/2026-S1, profesor → BDD/2026-S1, pablo → PA/2026-S1
+  - Asignaciones: coordinador → BDD/2026-S1, profesor → BDD/2026-S1, pablo → PA/2026-S1, tutor → PA/2026-S1
   - 5 usuarios alumno con rol ALUMNO (contraseña Admin1234!):
       lucia.fernandez@alumnos.utn.edu   → Lucía Fernández   (75% — OK)
       nicolas.romero@alumnos.utn.edu    → Nicolás Romero    (50% — ATRASADO)
@@ -163,6 +163,7 @@ def upgrade() -> None:
         "coordinador":  "coordinador@utn.edu",
         "profesor":     "profesor@utn.edu",
         "profesorPablo": "profesorPablo@utn.edu",
+        "tutor":        "tutor@utn.edu",
     }.items():
         h = compute_email_lookup_hash(email)
         row = _get(conn, "SELECT id FROM usuarios WHERE email_lookup_hash = :h AND deleted_at IS NULL", {"h": h})
@@ -174,7 +175,7 @@ def upgrade() -> None:
 
     # ── 6. Roles ─────────────────────────────────────────────────────────────
     rol_ids: dict[str, str] = {}
-    for nombre_rol in ["PROFESOR", "COORDINADOR", "ALUMNO"]:
+    for nombre_rol in ["PROFESOR", "COORDINADOR", "ALUMNO", "TUTOR"]:
         row = _get(conn, "SELECT id FROM roles WHERE nombre = :n AND tenant_id = :tid AND deleted_at IS NULL", {"n": nombre_rol, "tid": tenant_id})
         if row:
             rol_ids[nombre_rol] = str(row[0])
@@ -210,6 +211,9 @@ def upgrade() -> None:
 
     if pa_id and "profesorPablo" in user_ids:
         get_or_create_asignacion(user_ids["profesorPablo"], rol_ids["PROFESOR"], pa_id, coh_2026_id)
+
+    if pa_id and "tutor" in user_ids and "TUTOR" in rol_ids:
+        get_or_create_asignacion(user_ids["tutor"], rol_ids["TUTOR"], pa_id, coh_2026_id)
 
     # ── 8. Usuarios alumno ───────────────────────────────────────────────────
     alumno_user_ids: list[str] = []
