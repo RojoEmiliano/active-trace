@@ -282,33 +282,49 @@ export function EquiposPage() {
               <tr>
                 <th className="px-4 py-3 text-left font-medium">Docente</th>
                 <th className="px-4 py-3 text-left font-medium">Rol</th>
-                <th className="px-4 py-3 text-left font-medium">Materia</th>
+                <th className="px-4 py-3 text-left font-medium">Materias</th>
                 <th className="px-4 py-3 text-left font-medium">Vigencia</th>
                 <th className="px-4 py-3 text-left font-medium">Estado</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {filtradas.map((a) => (
-                <tr key={a.id} className="hover:bg-neutral-50">
-                  <td className="px-4 py-3 text-neutral-700">
-                    {a.usuario_apellidos}, {a.usuario_nombre}
-                  </td>
-                  <td className="px-4 py-3 text-neutral-700">{a.rol_nombre}</td>
-                  <td className="px-4 py-3 text-neutral-700">{a.materia_nombre ?? "—"}</td>
-                  <td className="px-4 py-3 text-neutral-500">
-                    {a.desde} — {a.hasta ?? "sin vencimiento"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                      a.estado_vigencia === "vigente"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-neutral-100 text-neutral-600"
-                    }`}>
-                      {a.estado_vigencia}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {(() => {
+                const grupos = new Map<string, { rep: AsignacionRead; materias: string[] }>();
+                for (const a of filtradas) {
+                  const key = `${a.usuario_id}|${a.rol_id}|${a.cohorte_id ?? ""}|${a.desde}|${a.hasta ?? ""}`;
+                  const g = grupos.get(key);
+                  if (g) {
+                    if (a.materia_nombre && !g.materias.includes(a.materia_nombre)) {
+                      g.materias.push(a.materia_nombre);
+                    }
+                  } else {
+                    grupos.set(key, { rep: a, materias: a.materia_nombre ? [a.materia_nombre] : [] });
+                  }
+                }
+                return Array.from(grupos.values()).map(({ rep, materias }) => (
+                  <tr key={rep.id} className="hover:bg-neutral-50">
+                    <td className="px-4 py-3 text-neutral-700">
+                      {rep.usuario_apellidos}, {rep.usuario_nombre}
+                    </td>
+                    <td className="px-4 py-3 text-neutral-700">{rep.rol_nombre}</td>
+                    <td className="px-4 py-3 text-neutral-700">
+                      {materias.length > 0 ? materias.join(", ") : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-neutral-500">
+                      {rep.desde} — {rep.hasta ?? "sin vencimiento"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                        rep.estado_vigencia === "vigente"
+                          ? "bg-green-100 text-green-700"
+                          : "bg-neutral-100 text-neutral-600"
+                      }`}>
+                        {rep.estado_vigencia}
+                      </span>
+                    </td>
+                  </tr>
+                ));
+              })()}
             </tbody>
           </table>
         </div>

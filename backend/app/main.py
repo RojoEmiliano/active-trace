@@ -175,7 +175,8 @@ def _register_middleware(application: FastAPI, settings: Settings) -> None:
 
     @application.middleware("http")
     async def request_context_middleware(request: Request, call_next):
-        ip = request.client.host if request.client else None
+        forwarded_for = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        ip = forwarded_for or request.headers.get("x-real-ip") or (request.client.host if request.client else None)
         ua = request.headers.get("user-agent")
         current_request_ip.set(ip)
         current_request_ua.set(ua)

@@ -40,34 +40,29 @@ export function PadronImportPage() {
     staleTime: 2 * 60 * 1000,
   });
 
+  // Si el set resultante está vacío (cohorte sin asignaciones) → null = mostrar todo
   const cohortesPermitidas = useMemo<Set<string> | null>(() => {
     if (!todasAsignaciones || !materiaId) return null;
-    return new Set(
-      todasAsignaciones
-        .filter(a => a.materia_id === materiaId && a.cohorte_id)
-        .map(a => a.cohorte_id as string)
+    const set = new Set(
+      todasAsignaciones.filter(a => a.materia_id === materiaId && a.cohorte_id).map(a => a.cohorte_id as string)
     );
+    return set.size > 0 ? set : null;
   }, [todasAsignaciones, materiaId]);
 
   const materiasPermitidas = useMemo<Set<string> | null>(() => {
     if (!todasAsignaciones || !cohorteId) return null;
-    return new Set(
-      todasAsignaciones
-        .filter(a => a.cohorte_id === cohorteId && a.materia_id)
-        .map(a => a.materia_id as string)
+    const set = new Set(
+      todasAsignaciones.filter(a => a.cohorte_id === cohorteId && a.materia_id).map(a => a.materia_id as string)
     );
+    return set.size > 0 ? set : null;
   }, [todasAsignaciones, cohorteId]);
 
   useEffect(() => {
-    if (materiaId && materiasPermitidas && !materiasPermitidas.has(materiaId)) {
-      setMateriaId("");
-    }
+    if (materiaId && materiasPermitidas && !materiasPermitidas.has(materiaId)) setMateriaId("");
   }, [materiasPermitidas, materiaId]);
 
   useEffect(() => {
-    if (cohorteId && cohortesPermitidas && !cohortesPermitidas.has(cohorteId)) {
-      setCohorteId("");
-    }
+    if (cohorteId && cohortesPermitidas && !cohortesPermitidas.has(cohorteId)) setCohorteId("");
   }, [cohortesPermitidas, cohorteId]);
 
   const materiasFiltradas = materias?.filter(m => !materiasPermitidas || materiasPermitidas.has(m.id)) ?? [];
@@ -141,9 +136,7 @@ export function PadronImportPage() {
             ))}
           </select>
           {cohortesPermitidas !== null && (
-            <p className="mt-1 text-xs text-neutral-400">
-              {cohortesFiltradas.length} disponible{cohortesFiltradas.length !== 1 ? "s" : ""}
-            </p>
+            <p className="mt-1 text-xs text-neutral-400">{cohortesFiltradas.length} disponible{cohortesFiltradas.length !== 1 ? "s" : ""}</p>
           )}
         </div>
         <div>
@@ -159,9 +152,7 @@ export function PadronImportPage() {
             ))}
           </select>
           {materiasPermitidas !== null && (
-            <p className="mt-1 text-xs text-neutral-400">
-              {materiasFiltradas.length} disponible{materiasFiltradas.length !== 1 ? "s" : ""}
-            </p>
+            <p className="mt-1 text-xs text-neutral-400">{materiasFiltradas.length} disponible{materiasFiltradas.length !== 1 ? "s" : ""}</p>
           )}
         </div>
       </section>
@@ -187,7 +178,11 @@ export function PadronImportPage() {
             {previewMutation.isPending ? "Procesando..." : "Previsualizar"}
           </button>
           {previewMutation.isError && (
-            <p className="mt-2 text-sm text-red-600">Error al previsualizar. Intentá de nuevo.</p>
+            <p className="mt-2 text-sm text-red-600">
+              {(previewMutation.error as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+                ?? previewMutation.error?.message
+                ?? "Error al previsualizar. Intentá de nuevo."}
+            </p>
           )}
         </div>
       )}
@@ -195,18 +190,46 @@ export function PadronImportPage() {
       {/* Preview results */}
       {preview && !version && (
         <section className="border border-neutral-200 rounded-lg p-4 bg-neutral-50">
-          <p className="text-sm font-medium text-neutral-700 mb-1">
-            {preview.filas} filas detectadas
-          </p>
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-sm font-semibold text-neutral-700">
+              {preview.filas} alumno{preview.filas !== 1 ? "s" : ""} detectado{preview.filas !== 1 ? "s" : ""}
+              {preview.filas > 10 && <span className="font-normal text-neutral-400"> — mostrando primeros 10</span>}
+            </p>
+          </div>
+
           {preview.warnings.length > 0 && (
-            <ul className="mt-2 text-xs text-amber-700 list-disc list-inside">
+            <ul className="mb-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 list-disc list-inside">
               {preview.warnings.map((w, i) => <li key={i}>{w}</li>)}
             </ul>
           )}
+
+          {preview.preview.length > 0 && (
+            <div className="overflow-x-auto rounded border border-neutral-200 mb-4">
+              <table className="w-full text-xs">
+                <thead className="bg-neutral-100 text-neutral-600">
+                  <tr>
+                    {Object.keys(preview.preview[0]).map((col) => (
+                      <th key={col} className="px-3 py-2 text-left font-medium capitalize">{col}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100 bg-white">
+                  {preview.preview.map((row, i) => (
+                    <tr key={i} className="hover:bg-neutral-50">
+                      {Object.values(row).map((val, j) => (
+                        <td key={j} className="px-3 py-2 text-neutral-700">{String(val ?? "")}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           <button
             onClick={() => { void handleConfirmar(); }}
             disabled={confirmarMutation.isPending}
-            className="mt-4 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {confirmarMutation.isPending ? "Confirmando..." : "Confirmar carga"}
           </button>

@@ -35,7 +35,8 @@ export async function cargarPadronPreview(
   form.append("file", file);
   const { data } = await apiClient.post<unknown>(
     `/api/v1/padron/cargar?materia_id=${materiaId}&cohorte_id=${cohorteId}&confirmar=false`,
-    form
+    form,
+    { headers: { "Content-Type": "multipart/form-data" } }
   );
   return padronCargaPreviewSchema.parse(data);
 }
@@ -49,7 +50,8 @@ export async function confirmarCargaPadron(
   form.append("file", file);
   const { data } = await apiClient.post<unknown>(
     `/api/v1/padron/cargar?materia_id=${materiaId}&cohorte_id=${cohorteId}&confirmar=true`,
-    form
+    form,
+    { headers: { "Content-Type": "multipart/form-data" } }
   );
   return versionPadronReadSchema.parse(data);
 }

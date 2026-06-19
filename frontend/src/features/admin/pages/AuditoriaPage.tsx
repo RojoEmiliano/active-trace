@@ -32,7 +32,7 @@ export function AuditoriaPage() {
   }
 
   return (
-    <div className="max-w-5xl">
+    <div className="w-full">
       <h1 className="text-xl font-bold text-neutral-800 mb-6">Auditoría</h1>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
@@ -98,8 +98,8 @@ export function AuditoriaPage() {
       )}
 
       {!isLoading && !isError && data && data.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border border-neutral-200 rounded-lg overflow-hidden">
+        <div className="rounded-lg border border-neutral-200 overflow-hidden">
+          <table className="w-full text-sm">
             <thead className="bg-neutral-50 text-neutral-600 text-left">
               <tr>
                 <th className="px-4 py-3 font-medium">Fecha/Hora</th>
