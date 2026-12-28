@@ -1,10 +1,10 @@
 import { z } from "zod";
 
 export const estadoTareaSchema = z.enum([
-  "abierta",
-  "en_progreso",
-  "completada",
-  "cerrada",
+  "Pendiente",
+  "En progreso",
+  "Resuelta",
+  "Cancelada",
 ]);
 
 export const tareaResponseSchema = z.object({
@@ -51,6 +51,14 @@ export const tareaFormSchema = z.object({
 });
 
 export type EstadoTarea = z.infer<typeof estadoTareaSchema>;
+
+/** Los cambios de estado que acepta la API (TRANSICIONES_VALIDAS en tarea_service.py). */
+export const SIGUIENTES: Record<EstadoTarea, EstadoTarea[]> = {
+  Pendiente: ["En progreso", "Cancelada"],
+  "En progreso": ["Resuelta", "Cancelada", "Pendiente"],
+  Resuelta: [],
+  Cancelada: [],
+};
 export type TareaResponse = z.infer<typeof tareaResponseSchema>;
 export type ComentarioResponse = z.infer<typeof comentarioResponseSchema>;
 export type TareaListResponse = z.infer<typeof tareaListResponseSchema>;

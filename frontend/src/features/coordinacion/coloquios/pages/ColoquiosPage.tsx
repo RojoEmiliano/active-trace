@@ -12,6 +12,7 @@ import {
 } from "../hooks/useColoquios";
 import { useMaterias, useCohortes } from "@/shared/hooks";
 import { apiClient } from "@/shared/services/api";
+import { ErrorGuardado } from "@/shared/components/ErrorGuardado";
 
 interface AsignacionRelacion {
   materia_id: string | null;
@@ -82,21 +83,23 @@ export function ColoquiosPage() {
   }, [todasAsignaciones, watchedCohorte]);
 
   useEffect(() => {
-    if (watchedMateria && materiasPermitidas && !materiasPermitidas.has(watchedMateria)) {
+    if (mode === "create" && watchedMateria && materiasPermitidas && !materiasPermitidas.has(watchedMateria)) {
       setValue("materia_id", "");
     }
-  }, [materiasPermitidas, watchedMateria, setValue]);
+  }, [mode, materiasPermitidas, watchedMateria, setValue]);
 
   useEffect(() => {
-    if (watchedCohorte && cohortesPermitidas && !cohortesPermitidas.has(watchedCohorte)) {
+    if (mode === "create" && watchedCohorte && cohortesPermitidas && !cohortesPermitidas.has(watchedCohorte)) {
       setValue("cohorte_id", "");
     }
-  }, [cohortesPermitidas, watchedCohorte, setValue]);
+  }, [mode, cohortesPermitidas, watchedCohorte, setValue]);
 
   const materiasFiltradas = materias.filter(m => !materiasPermitidas || materiasPermitidas.has(m.id));
   const cohortesFiltradas = cohortes.filter(c => !cohortesPermitidas || cohortesPermitidas.has(c.id));
 
   function openCreate() {
+    createMutation.reset();
+    updateMutation.reset();
     reset({
       materia_id: "",
       cohorte_id: "",
@@ -110,12 +113,14 @@ export function ColoquiosPage() {
   }
 
   function openEdit(c: ConvocatoriaOut) {
+    createMutation.reset();
+    updateMutation.reset();
     reset({
       materia_id: c.materia_id,
       cohorte_id: c.cohorte_id,
       instancia: c.instancia,
       dias_disponibles: c.dias_disponibles,
-      fecha_inicio: c.fecha_inicio,
+      fecha_inicio: c.fecha_inicio.slice(0, 10),
       cupos_por_dia: c.cupos_por_dia,
     });
     setEditTarget(c);
@@ -123,9 +128,7 @@ export function ColoquiosPage() {
   }
 
   function onSubmit(values: ConvocatoriaForm) {
-    const fechaIso = values.fecha_inicio.includes("T")
-      ? values.fecha_inicio
-      : `${values.fecha_inicio}T00:00:00`;
+    const fechaIso = `${values.fecha_inicio}T00:00:00`;
     if (mode === "create") {
       createMutation.mutate(
         {
@@ -140,7 +143,18 @@ export function ColoquiosPage() {
       );
     } else if (mode === "edit" && editTarget) {
       updateMutation.mutate(
-        { id: editTarget.id, payload: { ...values, fecha_inicio: fechaIso } },
+        {
+          id: editTarget.id,
+          payload: {
+            instancia: values.instancia,
+            dias_disponibles: values.dias_disponibles,
+            cupos_por_dia: values.cupos_por_dia,
+            // Sólo si cambió el día: si no, se perdería la hora ya cargada.
+            ...(values.fecha_inicio !== editTarget.fecha_inicio.slice(0, 10)
+              ? { fecha_inicio: fechaIso }
+              : {}),
+          },
+        },
         { onSuccess: () => setMode("list") }
       );
     }
@@ -153,52 +167,71 @@ export function ColoquiosPage() {
           {mode === "create" ? "Nueva convocatoria" : "Editar convocatoria"}
         </h1>
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
-          <div>
-            <label htmlFor="materia_id" className="block text-sm font-medium text-neutral-700 mb-1">
-              Materia
-            </label>
-            <select
-              id="materia_id"
-              {...register("materia_id")}
-              className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
-            >
-              <option value="">Seleccioná una materia</option>
-              {materiasFiltradas.map((m) => (
-                <option key={m.id} value={m.id}>{m.nombre}</option>
-              ))}
-            </select>
-            {materiasPermitidas !== null && (
-              <p className="mt-1 text-xs text-neutral-400">
-                {materiasFiltradas.length} disponible{materiasFiltradas.length !== 1 ? "s" : ""}
-              </p>
-            )}
-            {errors.materia_id && (
-              <p className="mt-1 text-xs text-red-600">{errors.materia_id.message}</p>
-            )}
-          </div>
-          <div>
-            <label htmlFor="cohorte_id" className="block text-sm font-medium text-neutral-700 mb-1">
-              Cohorte
-            </label>
-            <select
-              id="cohorte_id"
-              {...register("cohorte_id")}
-              className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
-            >
-              <option value="">Seleccioná una cohorte</option>
-              {cohortesFiltradas.map((c) => (
-                <option key={c.id} value={c.id}>{c.nombre}</option>
-              ))}
-            </select>
-            {cohortesPermitidas !== null && (
-              <p className="mt-1 text-xs text-neutral-400">
-                {cohortesFiltradas.length} disponible{cohortesFiltradas.length !== 1 ? "s" : ""}
-              </p>
-            )}
-            {errors.cohorte_id && (
-              <p className="mt-1 text-xs text-red-600">{errors.cohorte_id.message}</p>
-            )}
-          </div>
+          {mode === "edit" ? (
+            <>
+              <div>
+                <span className="block text-sm font-medium text-neutral-700 mb-1">Materia</span>
+                <p className="px-3 py-2 text-sm rounded-lg bg-neutral-100 text-neutral-600">
+                  {materias.find((x) => x.id === editTarget?.materia_id)?.nombre ?? "—"}
+                </p>
+              </div>
+              <div>
+                <span className="block text-sm font-medium text-neutral-700 mb-1">Cohorte</span>
+                <p className="px-3 py-2 text-sm rounded-lg bg-neutral-100 text-neutral-600">
+                  {cohortes.find((x) => x.id === editTarget?.cohorte_id)?.nombre ?? "—"}
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <label htmlFor="materia_id" className="block text-sm font-medium text-neutral-700 mb-1">
+                  Materia
+                </label>
+                <select
+                  id="materia_id"
+                  {...register("materia_id")}
+                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
+                >
+                  <option value="">Seleccioná una materia</option>
+                  {materiasFiltradas.map((m) => (
+                    <option key={m.id} value={m.id}>{m.nombre}</option>
+                  ))}
+                </select>
+                {materiasPermitidas !== null && (
+                  <p className="mt-1 text-xs text-neutral-400">
+                    {materiasFiltradas.length} disponible{materiasFiltradas.length !== 1 ? "s" : ""}
+                  </p>
+                )}
+                {errors.materia_id && (
+                  <p className="mt-1 text-xs text-red-600">{errors.materia_id.message}</p>
+                )}
+              </div>
+              <div>
+                <label htmlFor="cohorte_id" className="block text-sm font-medium text-neutral-700 mb-1">
+                  Cohorte
+                </label>
+                <select
+                  id="cohorte_id"
+                  {...register("cohorte_id")}
+                  className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
+                >
+                  <option value="">Seleccioná una cohorte</option>
+                  {cohortesFiltradas.map((c) => (
+                    <option key={c.id} value={c.id}>{c.nombre}</option>
+                  ))}
+                </select>
+                {cohortesPermitidas !== null && (
+                  <p className="mt-1 text-xs text-neutral-400">
+                    {cohortesFiltradas.length} disponible{cohortesFiltradas.length !== 1 ? "s" : ""}
+                  </p>
+                )}
+                {errors.cohorte_id && (
+                  <p className="mt-1 text-xs text-red-600">{errors.cohorte_id.message}</p>
+                )}
+              </div>
+            </>
+          )}
           <div>
             <label htmlFor="instancia" className="block text-sm font-medium text-neutral-700 mb-1">
               Instancia
@@ -263,6 +296,7 @@ export function ColoquiosPage() {
             </div>
           </div>
 
+          <ErrorGuardado errores={[createMutation.error, updateMutation.error]} />
           <div className="flex gap-3 pt-2">
             <button
               type="submit"
@@ -355,7 +389,9 @@ export function ColoquiosPage() {
                     {" / "}
                     {cohortes.find((co) => co.id === c.cohorte_id)?.nombre ?? c.cohorte_id.slice(0, 8)}
                   </td>
-                  <td className="px-4 py-3 text-neutral-500">{c.fecha_inicio}</td>
+                  <td className="px-4 py-3 text-neutral-500">
+                    {new Date(c.fecha_inicio).toLocaleDateString("es-AR", { timeZone: "UTC" })}
+                  </td>
                   <td className="px-4 py-3">
                     <span className={`font-medium ${c.cupos_libres === 0 ? "text-red-600" : "text-green-700"}`}>
                       {c.cupos_libres}

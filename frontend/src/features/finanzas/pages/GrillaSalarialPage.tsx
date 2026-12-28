@@ -20,6 +20,7 @@ import {
   useUpdateGrillaPlus,
   useDeleteGrillaPlus,
 } from "../hooks/useLiquidaciones";
+import { ErrorGuardado } from "@/shared/components/ErrorGuardado";
 
 type Tab = "base" | "plus";
 type Mode = "list" | "create" | "edit";
@@ -89,13 +90,17 @@ function GrillaBaseTab() {
   });
 
   function openCreate() {
+    createMutation.reset();
+    updateMutation.reset();
     reset({ rol: "PROFESOR", monto: 0, desde: "" });
     setEditTarget(null);
     setMode("create");
   }
 
   function openEdit(item: SalarioBase) {
-    reset({ rol: item.rol as SalarioBaseForm["rol"], monto: item.monto, desde: item.desde, hasta: item.hasta ?? undefined });
+    createMutation.reset();
+    updateMutation.reset();
+    reset({ rol: item.rol as SalarioBaseForm["rol"], monto: item.monto, desde: item.desde, hasta: item.hasta ?? "" });
     setEditTarget(item);
     setMode("edit");
   }
@@ -104,7 +109,7 @@ function GrillaBaseTab() {
     if (mode === "create") {
       createMutation.mutate(values, { onSuccess: () => setMode("list") });
     } else if (mode === "edit" && editTarget) {
-      updateMutation.mutate({ id: editTarget.id, payload: values }, { onSuccess: () => setMode("list") });
+      updateMutation.mutate({ id: editTarget.id, payload: { ...values, hasta: values.hasta ?? "" } }, { onSuccess: () => setMode("list") });
     }
   }
 
@@ -138,6 +143,7 @@ function GrillaBaseTab() {
               <input id="base-hasta" type="date" {...register("hasta")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
             </div>
           </div>
+          <ErrorGuardado errores={[createMutation.error, updateMutation.error]} />
           <div className="flex gap-3 pt-2">
             <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
               {createMutation.isPending || updateMutation.isPending ? "Guardando..." : "Guardar"}
@@ -215,19 +221,23 @@ function GrillaPlusTab() {
   });
 
   function openCreate() {
+    createMutation.reset();
+    updateMutation.reset();
     reset({ grupo: "", rol: "PROFESOR", descripcion: "", monto: 0, desde: "" });
     setEditTarget(null);
     setMode("create");
   }
 
   function openEdit(item: SalarioPlus) {
+    createMutation.reset();
+    updateMutation.reset();
     reset({
       grupo: item.grupo,
       rol: item.rol as SalarioPlusForm["rol"],
       descripcion: item.descripcion ?? "",
       monto: item.monto,
       desde: item.desde,
-      hasta: item.hasta ?? undefined,
+      hasta: item.hasta ?? "",
     });
     setEditTarget(item);
     setMode("edit");
@@ -237,7 +247,7 @@ function GrillaPlusTab() {
     if (mode === "create") {
       createMutation.mutate(values, { onSuccess: () => setMode("list") });
     } else if (mode === "edit" && editTarget) {
-      updateMutation.mutate({ id: editTarget.id, payload: values }, { onSuccess: () => setMode("list") });
+      updateMutation.mutate({ id: editTarget.id, payload: { ...values, hasta: values.hasta ?? "" } }, { onSuccess: () => setMode("list") });
     }
   }
 
@@ -279,6 +289,7 @@ function GrillaPlusTab() {
               <input id="plus-hasta" type="date" {...register("hasta")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
             </div>
           </div>
+          <ErrorGuardado errores={[createMutation.error, updateMutation.error]} />
           <div className="flex gap-3 pt-2">
             <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
               {createMutation.isPending || updateMutation.isPending ? "Guardando..." : "Guardar"}

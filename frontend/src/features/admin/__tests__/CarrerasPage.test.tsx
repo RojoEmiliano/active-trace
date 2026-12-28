@@ -24,11 +24,11 @@ describe("CarrerasPage — tabla", () => {
     expect(screen.getByText("Tecnicatura en Programación")).toBeInTheDocument();
   });
 
-  it("muestra badge de estado 'activa'", async () => {
+  it("muestra badge de estado 'Activa'", async () => {
     renderAdminPage(CarrerasPage, { path: "admin/carreras" });
 
     await waitFor(() => {
-      expect(screen.getAllByText("activa").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Activa").length).toBeGreaterThan(0);
     });
   });
 

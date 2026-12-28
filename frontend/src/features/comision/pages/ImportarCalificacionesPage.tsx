@@ -8,24 +8,25 @@
  * Paso 2 (confirmar): re-envía el mismo archivo con las actividades seleccionadas
  *   → backend persiste calificaciones → redirige a /atrasados.
  *
- * asignacion_id se obtiene del search param ?asignacion_id=<uuid> porque la URL
- * solo expone materiaId como path param (/comision/:materiaId/importar).
+ * asignacion_id y cohorte se resuelven desde las asignaciones vigentes del docente,
+ * porque la URL solo expone materiaId (/comision/:materiaId/importar).
  *
  * Permiso requerido: calificaciones:importar (guard en router)
  */
 import { useState } from "react";
-import { useParams, useSearchParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { BackToHub } from "../components/BackToHub";
 import { FileUploadZone } from "../components/FileUploadZone";
 import { ActividadSelector } from "../components/ActividadSelector";
 import { useImportarCalificaciones } from "../hooks/useImportarCalificaciones";
 import { useConfirmarImportacion } from "../hooks/useConfirmarImportacion";
+import { useAsignacionVigente } from "../hooks/useAsignacionVigente";
 import type { ImportarResponse } from "../types";
 
 export function ImportarCalificacionesPage() {
   const { materiaId = "" } = useParams<{ materiaId: string }>();
-  const [searchParams] = useSearchParams();
-  const asignacionId = searchParams.get("asignacion_id") ?? "";
+  const asignacion = useAsignacionVigente(materiaId);
+  const asignacionId = asignacion?.id ?? "";
   const navigate = useNavigate();
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -35,15 +36,24 @@ export function ImportarCalificacionesPage() {
   const previewMutation = useImportarCalificaciones();
   const confirmarMutation = useConfirmarImportacion();
 
+  // The API explains what is wrong with the file (missing email column, encoding...).
+  const respuesta = (previewMutation.error as { response?: { data?: { detail?: unknown }; status?: number } } | null)
+    ?.response;
+  const detalle =
+    respuesta?.status === 422 && typeof respuesta.data?.detail === "string"
+      ? respuesta.data.detail
+      : null;
+
   function handleFileSelected(file: File) {
     setSelectedFile(file);
     setImportResult(null);
     setSelectedActividades([]);
+    previewMutation.reset();
     confirmarMutation.reset();
   }
 
   async function handleUpload() {
-    if (!selectedFile) return;
+    if (!selectedFile || !asignacionId) return;
     try {
       const result = await previewMutation.mutateAsync({
         materiaId,
@@ -51,7 +61,7 @@ export function ImportarCalificacionesPage() {
         file: selectedFile,
       });
       setImportResult(result);
-      setSelectedActividades(result.actividades_detectadas.map((a) => a.nombre));
+      setSelectedActividades(result.actividades.map((a) => a.nombre));
     } catch {
       // previewMutation.isError is now true — JSX renders the error message
     }
@@ -66,7 +76,11 @@ export function ImportarCalificacionesPage() {
         actividades: selectedActividades,
         file: selectedFile,
       });
-      void navigate(`/comision/${materiaId}/atrasados`);
+      void navigate(
+        asignacion?.cohorte_id
+          ? `/comision/${asignacion.cohorte_id}/${materiaId}/atrasados`
+          : "/comision"
+      );
     } catch {
       // confirmarMutation.isError is now true — JSX renders the error message
     }
@@ -97,14 +111,14 @@ export function ImportarCalificacionesPage() {
         <div className="mb-6">
           <button
             onClick={() => { void handleUpload(); }}
-            disabled={previewMutation.isPending}
+            disabled={previewMutation.isPending || !asignacionId}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {previewMutation.isPending ? "Procesando..." : "Subir archivo"}
           </button>
           {previewMutation.isError && (
             <p className="mt-2 text-sm text-red-600">
-              Error al subir el archivo. Intentá de nuevo.
+              {detalle ?? "Error al subir el archivo. Intentá de nuevo."}
             </p>
           )}
         </div>
@@ -117,11 +131,10 @@ export function ImportarCalificacionesPage() {
               2. Seleccionar actividades a incluir
             </h2>
             <p className="text-xs text-neutral-400 mb-3">
-              {importResult.total_alumnos} alumnos detectados.{" "}
-              {importResult.actividades_detectadas.length} actividades disponibles.
+              {importResult.actividades.length} actividades disponibles.
             </p>
             <ActividadSelector
-              actividades={importResult.actividades_detectadas}
+              actividades={importResult.actividades}
               selected={selectedActividades}
               onChange={setSelectedActividades}
             />

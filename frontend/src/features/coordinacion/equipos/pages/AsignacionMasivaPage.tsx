@@ -2,14 +2,16 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
 import { asignacionMasivaFormSchema, type AsignacionMasivaForm } from "../types";
-import { useMasivaAsignacion } from "../hooks/useEquipos";
+import { useMasivaAsignacion, useRoles } from "../hooks/useEquipos";
 import { useUsuariosAdmin } from "@/shared/hooks";
+import { ErrorGuardado } from "@/shared/components/ErrorGuardado";
 import { BackToEquipos } from "../components/BackToEquipos";
 
 export function AsignacionMasivaPage() {
   const navigate = useNavigate();
   const mutation = useMasivaAsignacion();
   const { data: usuarios = [] } = useUsuariosAdmin();
+  const { data: roles = [] } = useRoles();
 
   const {
     register,
@@ -103,10 +105,11 @@ export function AsignacionMasivaPage() {
             className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm"
           >
             <option value="">Seleccioná un rol</option>
-            <option value="profesor">Profesor</option>
-            <option value="tutor">Tutor</option>
-            <option value="nexo">Nexo</option>
-            <option value="coordinador">Coordinador</option>
+            {roles
+              .filter((r) => r.nombre !== "ALUMNO")
+              .map((r) => (
+                <option key={r.id} value={r.id}>{r.nombre}</option>
+              ))}
           </select>
           {errors.rol_id && (
             <p className="mt-1 text-xs text-red-600">{errors.rol_id.message}</p>
@@ -164,9 +167,7 @@ export function AsignacionMasivaPage() {
             </p>
           )}
           {mutation.isError && (
-            <p className="text-sm text-red-600 self-center">
-              Error al guardar. Intentá de nuevo.
-            </p>
+            <ErrorGuardado errores={[mutation.error]} />
           )}
         </div>
       </form>

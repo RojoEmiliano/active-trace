@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { carreraFormSchema, type CarreraForm, type Carrera } from "../types";
 import { useCarreras, useCreateCarrera, useUpdateCarrera } from "../hooks/useAdmin";
+import { ErrorGuardado } from "@/shared/components/ErrorGuardado";
 import { MateriasDeCarrera } from "../components/MateriasDeCarrera";
 
 type Mode = "list" | "create" | "edit" | "detail";
@@ -23,16 +24,20 @@ export function CarrerasPage() {
     formState: { errors },
   } = useForm<CarreraForm>({
     resolver: zodResolver(carreraFormSchema),
-    defaultValues: { codigo: "", nombre: "", estado: "activa" },
+    defaultValues: { codigo: "", nombre: "", estado: "Activa" },
   });
 
   function openCreate() {
-    reset({ codigo: "", nombre: "", estado: "activa" });
+    createMutation.reset();
+    updateMutation.reset();
+    reset({ codigo: "", nombre: "", estado: "Activa" });
     setEditTarget(null);
     setMode("create");
   }
 
   function openEdit(carrera: Carrera) {
+    createMutation.reset();
+    updateMutation.reset();
     reset({ codigo: carrera.codigo, nombre: carrera.nombre, estado: carrera.estado });
     setEditTarget(carrera);
     setMode("edit");
@@ -44,13 +49,14 @@ export function CarrerasPage() {
   }
 
   function toggleEstado(carrera: Carrera) {
-    const nuevoEstado = carrera.estado === "activa" ? "inactiva" : "activa";
+    const nuevoEstado = carrera.estado === "Activa" ? "Inactiva" : "Activa";
     updateMutation.mutate({ id: carrera.id, payload: { estado: nuevoEstado } });
   }
 
   function onSubmit(values: CarreraForm) {
     if (mode === "create") {
-      createMutation.mutate(values, { onSuccess: () => setMode("list") });
+      const { codigo, nombre } = values;
+      createMutation.mutate({ codigo, nombre }, { onSuccess: () => setMode("list") });
     } else if (mode === "edit" && editTarget) {
       updateMutation.mutate({ id: editTarget.id, payload: values }, { onSuccess: () => setMode("list") });
     }
@@ -98,13 +104,16 @@ export function CarrerasPage() {
             <input id="car-nombre" {...register("nombre")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
             {errors.nombre && <p className="mt-1 text-xs text-red-600">{errors.nombre.message}</p>}
           </div>
-          <div>
-            <label htmlFor="car-estado" className="block text-sm font-medium text-neutral-700 mb-1">Estado</label>
-            <select id="car-estado" {...register("estado")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
-              <option value="activa">Activa</option>
-              <option value="inactiva">Inactiva</option>
-            </select>
-          </div>
+          {mode === "edit" && (
+            <div>
+              <label htmlFor="car-estado" className="block text-sm font-medium text-neutral-700 mb-1">Estado</label>
+              <select id="car-estado" {...register("estado")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
+                <option value="Activa">Activa</option>
+                <option value="Inactiva">Inactiva</option>
+              </select>
+            </div>
+          )}
+          <ErrorGuardado errores={[createMutation.error, updateMutation.error]} />
           <div className="flex gap-3 pt-2">
             <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
               {createMutation.isPending || updateMutation.isPending ? "Guardando..." : "Guardar"}
@@ -146,7 +155,7 @@ export function CarrerasPage() {
                 <td className="px-4 py-3 font-mono text-xs">{carrera.codigo}</td>
                 <td className="px-4 py-3 font-medium">{carrera.nombre}</td>
                 <td className="px-4 py-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${carrera.estado === "activa" ? "bg-green-100 text-green-700" : "bg-neutral-200 text-neutral-600"}`}>
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${carrera.estado === "Activa" ? "bg-green-100 text-green-700" : "bg-neutral-200 text-neutral-600"}`}>
                     {carrera.estado}
                   </span>
                 </td>
@@ -154,7 +163,7 @@ export function CarrerasPage() {
                   <div className="flex gap-3">
                     <button onClick={() => openEdit(carrera)} className="text-xs text-blue-600 hover:underline">Editar</button>
                     <button onClick={() => toggleEstado(carrera)} className="text-xs text-neutral-500 hover:underline">
-                      {carrera.estado === "activa" ? "Desactivar" : "Activar"}
+                      {carrera.estado === "Activa" ? "Desactivar" : "Activar"}
                     </button>
                     <button onClick={() => openDetail(carrera)} className="text-xs text-violet-600 hover:underline">Materias</button>
                   </div>

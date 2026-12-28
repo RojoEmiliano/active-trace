@@ -1,4 +1,5 @@
 import { apiClient } from "@/shared/services/api";
+import { sinVacios, vaciosANull } from "@/shared/utils/payload";
 import type {
   SalarioBase,
   SalarioBaseForm,
@@ -20,12 +21,12 @@ export async function getGrillaBase(): Promise<SalarioBase[]> {
 }
 
 export async function postGrillaBase(payload: SalarioBaseForm): Promise<SalarioBase> {
-  const { data } = await apiClient.post<SalarioBase>(`${BASE}/grilla/base`, payload);
+  const { data } = await apiClient.post<SalarioBase>(`${BASE}/grilla/base`, sinVacios(payload));
   return data;
 }
 
 export async function patchGrillaBase(id: string, payload: Partial<SalarioBaseForm>): Promise<SalarioBase> {
-  const { data } = await apiClient.patch<SalarioBase>(`${BASE}/grilla/base/${id}`, payload);
+  const { data } = await apiClient.patch<SalarioBase>(`${BASE}/grilla/base/${id}`, vaciosANull(payload));
   return data;
 }
 
@@ -40,12 +41,12 @@ export async function getGrillaPlus(): Promise<SalarioPlus[]> {
 }
 
 export async function postGrillaPlus(payload: SalarioPlusForm): Promise<SalarioPlus> {
-  const { data } = await apiClient.post<SalarioPlus>(`${BASE}/grilla/plus`, payload);
+  const { data } = await apiClient.post<SalarioPlus>(`${BASE}/grilla/plus`, sinVacios(payload));
   return data;
 }
 
 export async function patchGrillaPlus(id: string, payload: Partial<SalarioPlusForm>): Promise<SalarioPlus> {
-  const { data } = await apiClient.patch<SalarioPlus>(`${BASE}/grilla/plus/${id}`, payload);
+  const { data } = await apiClient.patch<SalarioPlus>(`${BASE}/grilla/plus/${id}`, vaciosANull(payload));
   return data;
 }
 

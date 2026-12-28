@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-export const avisoAlcanceSchema = z.enum(["global", "por_materia", "por_cohorte", "por_rol"]);
-export const avisoSeveridadSchema = z.enum(["info", "advertencia", "urgente", "critico"]);
+export const avisoAlcanceSchema = z.enum(["Global", "PorMateria", "PorCohorte", "PorRol"]);
+export const avisoSeveridadSchema = z.enum(["Info", "Advertencia", "Critico"]);
 
 export const avisoResponseSchema = z.object({
   id: z.string(),
@@ -45,6 +45,12 @@ export const avisoFormSchema = z.object({
   orden: z.number().int().nonnegative(),
   inicio_en: z.string().min(1, "La fecha de inicio es requerida"),
   fin_en: z.string().optional(),
+}).superRefine((aviso, ctx) => {
+  const falta = (path: string, message: string) =>
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+  if (aviso.alcance === "PorMateria" && !aviso.materia_id) falta("materia_id", "Seleccioná la materia");
+  if (aviso.alcance === "PorCohorte" && !aviso.cohorte_id) falta("cohorte_id", "Seleccioná la cohorte");
+  if (aviso.alcance === "PorRol" && !aviso.rol_destino) falta("rol_destino", "Seleccioná el rol");
 });
 
 export type AvisoAlcance = z.infer<typeof avisoAlcanceSchema>;

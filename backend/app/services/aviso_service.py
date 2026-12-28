@@ -194,6 +194,11 @@ class AvisoService:
 
         return [AvisoResponseSchema.model_validate(a) for a in avisos]
 
+    async def listar_para_gestion(self) -> list[AvisoResponseSchema]:
+        """Avisos no eliminados del tenant, sin filtrar por vigencia ni destinatario."""
+        avisos = await self._aviso_repo.list_para_gestion()
+        return [AvisoResponseSchema.model_validate(a) for a in avisos]
+
     # ------------------------------------------------------------------
     # Task 4.5 — confirmar_ack
     # ------------------------------------------------------------------

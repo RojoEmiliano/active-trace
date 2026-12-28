@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { materiaFormSchema, type MateriaForm, type Materia } from "../types";
 import { useMaterias, useCreateMateria, useUpdateMateria } from "../hooks/useAdmin";
+import { ErrorGuardado } from "@/shared/components/ErrorGuardado";
 
 type Mode = "list" | "create" | "edit";
 
@@ -25,12 +26,16 @@ export function MateriasPage() {
   });
 
   function openCreate() {
+    createMutation.reset();
+    updateMutation.reset();
     reset({ codigo: "", nombre: "", estado: "activa" });
     setEditTarget(null);
     setMode("create");
   }
 
   function openEdit(materia: Materia) {
+    createMutation.reset();
+    updateMutation.reset();
     reset({ codigo: materia.codigo, nombre: materia.nombre, estado: materia.estado });
     setEditTarget(materia);
     setMode("edit");
@@ -43,7 +48,8 @@ export function MateriasPage() {
 
   function onSubmit(values: MateriaForm) {
     if (mode === "create") {
-      createMutation.mutate(values, { onSuccess: () => setMode("list") });
+      const { codigo, nombre } = values;
+      createMutation.mutate({ codigo, nombre }, { onSuccess: () => setMode("list") });
     } else if (mode === "edit" && editTarget) {
       updateMutation.mutate({ id: editTarget.id, payload: values }, { onSuccess: () => setMode("list") });
     }
@@ -66,13 +72,16 @@ export function MateriasPage() {
             <input id="mat-nombre" {...register("nombre")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
             {errors.nombre && <p className="mt-1 text-xs text-red-600">{errors.nombre.message}</p>}
           </div>
-          <div>
-            <label htmlFor="mat-estado" className="block text-sm font-medium text-neutral-700 mb-1">Estado</label>
-            <select id="mat-estado" {...register("estado")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
-              <option value="activa">Activa</option>
-              <option value="inactiva">Inactiva</option>
-            </select>
-          </div>
+          {mode === "edit" && (
+            <div>
+              <label htmlFor="mat-estado" className="block text-sm font-medium text-neutral-700 mb-1">Estado</label>
+              <select id="mat-estado" {...register("estado")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
+                <option value="activa">Activa</option>
+                <option value="inactiva">Inactiva</option>
+              </select>
+            </div>
+          )}
+          <ErrorGuardado errores={[createMutation.error, updateMutation.error]} />
           <div className="flex gap-3 pt-2">
             <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
               {createMutation.isPending || updateMutation.isPending ? "Guardando..." : "Guardar"}

@@ -70,11 +70,22 @@ class AvisoRepository(BaseRepository[Aviso]):
             setattr(aviso, key, value)
         self._session.add(aviso)
         await self._session.flush()
+        # updated_at lo calcula la base: hay que releerlo antes de serializar.
+        await self._session.refresh(aviso)
         return aviso
 
     # ------------------------------------------------------------------
     # Task 3.2 — get_feed
     # ------------------------------------------------------------------
+
+    async def list_para_gestion(self) -> list[Aviso]:
+        """Avisos no eliminados del tenant, los más nuevos primero."""
+        result = await self._session.execute(
+            select(Aviso)
+            .where(Aviso.tenant_id == self._tenant_id, Aviso.deleted_at.is_(None))
+            .order_by(Aviso.inicio_en.desc())
+        )
+        return list(result.scalars().all())
 
     async def get_feed(
         self,

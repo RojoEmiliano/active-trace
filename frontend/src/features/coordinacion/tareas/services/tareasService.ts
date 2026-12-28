@@ -1,4 +1,5 @@
 import { apiClient } from "@/shared/services/api";
+import { sinVacios } from "@/shared/utils/payload";
 import type {
   TareaResponse,
   TareaListResponse,
@@ -16,7 +17,7 @@ export async function getTareas(): Promise<TareaListResponse> {
 }
 
 export async function postTarea(payload: TareaCreateRequest): Promise<TareaResponse> {
-  const { data } = await apiClient.post<TareaResponse>(`${BASE}/`, payload);
+  const { data } = await apiClient.post<TareaResponse>(`${BASE}/`, sinVacios(payload));
   return data;
 }
 

@@ -39,7 +39,7 @@ export function useCarreras() {
 export function useCreateCarrera() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CarreraForm) => postCarrera(payload),
+    mutationFn: (payload: Omit<CarreraForm, "estado">) => postCarrera(payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "carreras"] }),
   });
 }
@@ -56,7 +56,7 @@ export function useUpdateCarrera() {
 export function useCreateCohorte() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CohorteForm) => postCohorte(payload),
+    mutationFn: (payload: Omit<CohorteForm, "estado">) => postCohorte(payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "cohortes"] }),
   });
 }
@@ -64,7 +64,7 @@ export function useCreateCohorte() {
 export function useUpdateCohorte() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: Partial<CohorteForm> }) =>
+    mutationFn: ({ id, payload }: { id: string; payload: Partial<Omit<CohorteForm, "carrera_id">> }) =>
       patchCohorte(id, payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "cohortes"] }),
   });
@@ -73,7 +73,7 @@ export function useUpdateCohorte() {
 export function useCreateMateria() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: MateriaForm) => postMateria(payload),
+    mutationFn: (payload: Omit<MateriaForm, "estado">) => postMateria(payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "materias"] }),
   });
 }

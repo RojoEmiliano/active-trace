@@ -33,7 +33,7 @@ export async function postConvocatoria(payload: ConvocatoriaCreatePayload): Prom
 
 export async function patchConvocatoria(
   id: string,
-  payload: Partial<ConvocatoriaCreatePayload>
+  payload: Partial<Omit<ConvocatoriaCreatePayload, "materia_id" | "cohorte_id">>
 ): Promise<ConvocatoriaOut> {
   const { data } = await apiClient.patch<ConvocatoriaOut>(`${BASE}/convocatorias/${id}`, payload);
   return data;

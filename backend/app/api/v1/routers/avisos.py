@@ -60,6 +60,17 @@ async def get_feed(
     return await service.get_feed(actor_id=current_user.id)
 
 
+@router.get("/gestion", response_model=list[AvisoResponseSchema])
+async def listar_para_gestion(
+    _: None = Depends(require_permission("avisos:publicar")),
+    current_user: Usuario = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[AvisoResponseSchema]:
+    """Todos los avisos del tenant, también los programados y los dirigidos a otros."""
+    service = AvisoService(session, current_user.tenant_id)
+    return await service.listar_para_gestion()
+
+
 @router.put("/{aviso_id}", response_model=AvisoResponseSchema)
 async def editar_aviso(
     aviso_id: uuid.UUID,

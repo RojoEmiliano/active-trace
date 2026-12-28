@@ -189,7 +189,7 @@ export function MateriasDeCarrera({ carrera }: { carrera: Carrera }) {
               <span className="text-xs text-neutral-400">{cohorte.anio}</span>
               <span
                 className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                  cohorte.estado === "activa" ? "bg-green-100 text-green-700" : "bg-neutral-200 text-neutral-500"
+                  cohorte.estado === "Activa" ? "bg-green-100 text-green-700" : "bg-neutral-200 text-neutral-500"
                 }`}
               >
                 {cohorte.estado}

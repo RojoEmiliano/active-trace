@@ -119,3 +119,18 @@ class TestCalificacionParser:
 
         with pytest.raises(ValueError):
             parse_calificacion_file(data, "notas.csv")
+
+
+def test_acepta_los_encabezados_de_moodle():
+    archivo = _csv_bytes([{
+        "Nombre": "Ana", "Apellido(s)": "Ruiz", "Número de ID": "7",
+        "Dirección de correo": "ana@utn.edu", "Tarea: TP 1 (Real)": "80",
+    }])
+    actividades, filas, _ = parse_calificacion_file(archivo, "notas.csv")
+    assert actividades == [{"nombre": "Tarea: TP 1 (Real)", "tipo": "numerica"}]
+    assert filas[0]["email"] == "ana@utn.edu"
+
+
+def test_csv_en_otra_codificacion_explica_el_problema():
+    with pytest.raises(ValueError, match="UTF-8"):
+        parse_calificacion_file("email,Práctico\na@b.c,1".encode("latin-1"), "notas.csv")

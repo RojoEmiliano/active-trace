@@ -8,7 +8,7 @@ export async function getCarreras(): Promise<Carrera[]> {
   return data;
 }
 
-export async function postCarrera(payload: CarreraForm): Promise<Carrera> {
+export async function postCarrera(payload: Omit<CarreraForm, "estado">): Promise<Carrera> {
   const { data } = await apiClient.post<Carrera>(BASE, payload);
   return data;
 }

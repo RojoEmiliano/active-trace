@@ -16,6 +16,9 @@ import {
   type CalificacionCargarResponse,
 } from "../types";
 
+// The shared client defaults to JSON, which would turn the FormData into "{}".
+const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
+
 export async function importarCalificaciones(
   materiaId: string,
   asignacionId: string,
@@ -32,7 +35,8 @@ export async function importarCalificaciones(
 
   const { data } = await apiClient.post<unknown>(
     `/api/v1/calificaciones/importar?${params.toString()}`,
-    form
+    form,
+    MULTIPART
   );
 
   return importarResponseSchema.parse(data);
@@ -61,7 +65,8 @@ export async function confirmarImportacion(
 
   const { data } = await apiClient.post<unknown>(
     `/api/v1/calificaciones/importar?${searchParams.toString()}`,
-    form
+    form,
+    MULTIPART
   );
 
   return calificacionCargarResponseSchema.parse(data);

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Form, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -47,7 +47,10 @@ async def importar_calificaciones(
     service = CalificacionService(session, current_user.tenant_id)
 
     if not confirmar:
-        preview = await service.preview(file_bytes, filename)
+        try:
+            preview = await service.preview(file_bytes, filename)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         return CalificacionPreview(**preview)
 
     count = await service.cargar(

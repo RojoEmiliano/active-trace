@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// Carrera y Cohorte usan mayúscula; Materia, minúscula. Así lo define la API.
+export const estadoEstructuraSchema = z.enum(["Activa", "Inactiva"]);
+
 // ---------------------------------------------------------------------------
 // Carrera
 // ---------------------------------------------------------------------------
@@ -8,7 +11,7 @@ export const carreraSchema = z.object({
   tenant_id: z.string(),
   codigo: z.string(),
   nombre: z.string(),
-  estado: z.enum(["activa", "inactiva"]),
+  estado: estadoEstructuraSchema,
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -16,7 +19,7 @@ export const carreraSchema = z.object({
 export const carreraFormSchema = z.object({
   codigo: z.string().min(1, "El código es requerido"),
   nombre: z.string().min(1, "El nombre es requerido"),
-  estado: z.enum(["activa", "inactiva"]),
+  estado: estadoEstructuraSchema,
 });
 
 export type Carrera = z.infer<typeof carreraSchema>;
@@ -33,7 +36,7 @@ export const cohorteSchema = z.object({
   anio: z.number(),
   vig_desde: z.string(),
   vig_hasta: z.string().nullable(),
-  estado: z.enum(["activa", "inactiva"]),
+  estado: estadoEstructuraSchema,
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -44,7 +47,7 @@ export const cohorteFormSchema = z.object({
   anio: z.number({ required_error: "El año es requerido" }).int().min(2000),
   vig_desde: z.string().min(1, "La fecha de inicio es requerida"),
   vig_hasta: z.string().optional(),
-  estado: z.enum(["activa", "inactiva"]),
+  estado: estadoEstructuraSchema,
 });
 
 export type Cohorte = z.infer<typeof cohorteSchema>;

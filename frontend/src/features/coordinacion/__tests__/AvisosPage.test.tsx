@@ -29,7 +29,7 @@ describe("AvisosPage — happy path", () => {
     renderCoordinacionPage(AvisosPage, { path: "avisos" });
 
     await waitFor(() => {
-      expect(screen.getByText("info")).toBeInTheDocument();
+      expect(screen.getByText("Info")).toBeInTheDocument();
     });
   });
 });

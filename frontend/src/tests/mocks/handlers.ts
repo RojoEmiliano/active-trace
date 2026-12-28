@@ -80,12 +80,12 @@ export const handlers = [
   // POST /api/v1/calificaciones/importar
   http.post(`${BASE_URL}/api/v1/calificaciones/importar`, () => {
     return HttpResponse.json({
-      actividades_detectadas: [
+      actividades: [
         { nombre: "TP1", tipo: "numerica" },
         { nombre: "Parcial 1", tipo: "numerica" },
       ],
-      total_alumnos: 25,
-      mensaje: "Importación exitosa",
+      warnings: [],
+      preview: [],
     });
   }),
 
@@ -112,15 +112,12 @@ export const handlers = [
   }),
 
   // GET /api/v1/comunicaciones
-  http.get(`${BASE_URL}/api/v1/comunicaciones`, () => {
+  http.get(`${BASE_URL}/api/v1/comunicaciones/`, () => {
     return HttpResponse.json([
       {
         id: "c1",
         materia_id: "m1",
-        destinatario_email: "ana@test.com",
-        destinatario_nombre: "Ana García",
         asunto: "Recordatorio de entregas",
-        cuerpo: "Por favor ponete al día con los TP.",
         estado: "Enviado",
         created_at: "2025-06-01T10:00:00Z",
       },
@@ -128,19 +125,8 @@ export const handlers = [
   }),
 
   // POST /api/v1/comunicaciones
-  http.post(`${BASE_URL}/api/v1/comunicaciones`, () => {
-    return HttpResponse.json([
-      {
-        id: "c2",
-        materia_id: "m1",
-        destinatario_email: "bruno@test.com",
-        destinatario_nombre: "Bruno López",
-        asunto: "Recordatorio",
-        cuerpo: "Completá tus entregas.",
-        estado: "Pendiente",
-        created_at: "2025-06-02T08:00:00Z",
-      },
-    ]);
+  http.post(`${BASE_URL}/api/v1/comunicaciones/`, () => {
+    return HttpResponse.json({ lote_id: "l1" });
   }),
 
   // GET /api/v1/comunicaciones/:id/estado
@@ -320,16 +306,25 @@ export const handlers = [
     return HttpResponse.json({ actualizadas: 3 });
   }),
 
+  // GET /api/v1/rbac/roles
+  http.get(`${BASE_URL}/api/v1/rbac/roles`, () => {
+    return HttpResponse.json([
+      { id: "rol-profesor", nombre: "PROFESOR" },
+      { id: "rol-tutor", nombre: "TUTOR" },
+      { id: "rol-alumno", nombre: "ALUMNO" },
+    ]);
+  }),
+
   // GET /api/v1/avisos/
-  http.get(`${BASE_URL}/api/v1/avisos/`, () => {
+  http.get(`${BASE_URL}/api/v1/avisos/gestion`, () => {
     return HttpResponse.json([
       {
         id: "av1",
         tenant_id: "t1",
         titulo: "Inicio de cuatrimestre",
         cuerpo: "Bienvenidos al cuatrimestre 2025.",
-        alcance: "global",
-        severidad: "info",
+        alcance: "Global",
+        severidad: "Info",
         materia_id: null,
         cohorte_id: null,
         rol_destino: null,
@@ -353,8 +348,8 @@ export const handlers = [
         tenant_id: "t1",
         titulo: body.titulo,
         cuerpo: body.cuerpo,
-        alcance: "global",
-        severidad: "info",
+        alcance: "Global",
+        severidad: "Info",
         materia_id: null,
         cohorte_id: null,
         rol_destino: null,
@@ -378,8 +373,8 @@ export const handlers = [
       tenant_id: "t1",
       titulo: body.titulo ?? "Aviso actualizado",
       cuerpo: "Cuerpo actualizado",
-      alcance: "global",
-      severidad: "info",
+      alcance: "Global",
+      severidad: "Info",
       materia_id: null,
       cohorte_id: null,
       rol_destino: null,
@@ -423,7 +418,7 @@ export const handlers = [
           descripcion: "Verificar que todos los alumnos hayan entregado.",
           asignado_a: "u1",
           asignado_por: "u2",
-          estado: "abierta",
+          estado: "Pendiente",
           materia_id: "m1",
           contexto_id: null,
           created_at: "2025-03-01T00:00:00Z",
@@ -437,7 +432,7 @@ export const handlers = [
           descripcion: null,
           asignado_a: "u3",
           asignado_por: "u2",
-          estado: "en_progreso",
+          estado: "En progreso",
           materia_id: "m2",
           contexto_id: null,
           created_at: "2025-03-05T00:00:00Z",
@@ -462,7 +457,7 @@ export const handlers = [
         descripcion: null,
         asignado_a: "u1",
         asignado_por: "u2",
-        estado: "abierta",
+        estado: "Pendiente",
         materia_id: null,
         contexto_id: null,
         created_at: "2025-03-10T00:00:00Z",
@@ -710,33 +705,33 @@ export const handlers = [
   // GET /api/v1/admin/carreras
   http.get(`${BASE_URL}/api/v1/admin/carreras`, () => {
     return HttpResponse.json([
-      { id: "car1", tenant_id: "t1", codigo: "ING-INF", nombre: "Ingeniería Informática", estado: "activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
-      { id: "car2", tenant_id: "t1", codigo: "TEC-PROG", nombre: "Tecnicatura en Programación", estado: "activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
+      { id: "car1", tenant_id: "t1", codigo: "ING-INF", nombre: "Ingeniería Informática", estado: "Activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
+      { id: "car2", tenant_id: "t1", codigo: "TEC-PROG", nombre: "Tecnicatura en Programación", estado: "Activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
     ]);
   }),
 
   // POST /api/v1/admin/carreras
   http.post(`${BASE_URL}/api/v1/admin/carreras`, async ({ request }) => {
     const body = (await request.json()) as { codigo: string; nombre: string };
-    return HttpResponse.json({ id: "car3", tenant_id: "t1", codigo: body.codigo, nombre: body.nombre, estado: "activa", created_at: "2026-06-01T00:00:00Z", updated_at: "2026-06-01T00:00:00Z" }, { status: 201 });
+    return HttpResponse.json({ id: "car3", tenant_id: "t1", codigo: body.codigo, nombre: body.nombre, estado: "Activa", created_at: "2026-06-01T00:00:00Z", updated_at: "2026-06-01T00:00:00Z" }, { status: 201 });
   }),
 
   // PATCH /api/v1/admin/carreras/:id
   http.patch(`${BASE_URL}/api/v1/admin/carreras/:id`, async ({ params }) => {
-    return HttpResponse.json({ id: params["id"], tenant_id: "t1", codigo: "UPD", nombre: "Carrera actualizada", estado: "activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-06-01T00:00:00Z" });
+    return HttpResponse.json({ id: params["id"], tenant_id: "t1", codigo: "UPD", nombre: "Carrera actualizada", estado: "Activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-06-01T00:00:00Z" });
   }),
 
   // GET /api/v1/admin/cohortes
   http.get(`${BASE_URL}/api/v1/admin/cohortes`, () => {
     return HttpResponse.json([
-      { id: "co1", tenant_id: "t1", carrera_id: "car1", nombre: "2026-S1", anio: 2026, vig_desde: "2026-03-01", vig_hasta: null, estado: "activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
+      { id: "co1", tenant_id: "t1", carrera_id: "car1", nombre: "2026-S1", anio: 2026, vig_desde: "2026-03-01", vig_hasta: null, estado: "Activa", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
     ]);
   }),
 
   // POST /api/v1/admin/cohortes
   http.post(`${BASE_URL}/api/v1/admin/cohortes`, async ({ request }) => {
     const body = (await request.json()) as { nombre: string };
-    return HttpResponse.json({ id: "co2", tenant_id: "t1", carrera_id: "car1", nombre: body.nombre, anio: 2026, vig_desde: "2026-08-01", vig_hasta: null, estado: "activa", created_at: "2026-06-01T00:00:00Z", updated_at: "2026-06-01T00:00:00Z" }, { status: 201 });
+    return HttpResponse.json({ id: "co2", tenant_id: "t1", carrera_id: "car1", nombre: body.nombre, anio: 2026, vig_desde: "2026-08-01", vig_hasta: null, estado: "Activa", created_at: "2026-06-01T00:00:00Z", updated_at: "2026-06-01T00:00:00Z" }, { status: 201 });
   }),
 
   // GET /api/v1/admin/materias

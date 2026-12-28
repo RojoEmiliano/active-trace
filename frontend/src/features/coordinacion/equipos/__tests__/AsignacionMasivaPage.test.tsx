@@ -112,7 +112,8 @@ describe("AsignacionMasivaPage — multiselect de usuarios", () => {
 
     // Completar los otros campos requeridos
     const rolSelect = screen.getByLabelText(/rol/i);
-    await userEvent.selectOptions(rolSelect, "profesor");
+    await screen.findByRole("option", { name: "PROFESOR" });
+    await userEvent.selectOptions(rolSelect, "PROFESOR");
 
     const desdeInput = screen.getByLabelText(/vigencia desde/i);
     await userEvent.type(desdeInput, "2025-03-01");

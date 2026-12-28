@@ -33,6 +33,18 @@ describe("ComunicarAtrasadosPage — render", () => {
       screen.getByRole("button", { name: /vista previa/i })
     ).toBeInTheDocument();
   });
+
+  it("sends the user to choose students when none were selected", async () => {
+    renderComisionPage(ComunicarAtrasadosPage, { path: "comunicar" });
+
+    expect(screen.getByRole("button", { name: /enviar mensajes/i })).toBeDisabled();
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: /seleccionar alumnos/i })).toHaveAttribute(
+        "href",
+        "/comision/co1/m1/atrasados"
+      )
+    );
+  });
 });
 
 // ---------------------------------------------------------------------------

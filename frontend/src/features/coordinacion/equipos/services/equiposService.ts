@@ -1,4 +1,5 @@
 import { apiClient } from "@/shared/services/api";
+import { sinVacios } from "@/shared/utils/payload";
 import type {
   AsignacionRead,
   AsignacionMasivaRequest,
@@ -42,12 +43,12 @@ export async function getAsignaciones(): Promise<AsignacionRead[]> {
 }
 
 export async function postMasiva(payload: AsignacionMasivaRequest): Promise<AsignacionRead[]> {
-  const { data } = await apiClient.post<AsignacionRead[]>(`${BASE}/masiva`, payload);
+  const { data } = await apiClient.post<AsignacionRead[]>(`${BASE}/masiva`, sinVacios(payload));
   return data;
 }
 
 export async function postClonar(payload: ClonarEquipoRequest): Promise<AsignacionRead[]> {
-  const { data } = await apiClient.post<AsignacionRead[]>(`${BASE}/clonar`, payload);
+  const { data } = await apiClient.post<AsignacionRead[]>(`${BASE}/clonar`, sinVacios(payload));
   return data;
 }
 

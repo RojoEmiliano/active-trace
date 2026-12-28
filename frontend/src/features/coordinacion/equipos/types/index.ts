@@ -37,10 +37,8 @@ export const asignacionMasivaFormSchema = z.object({
 
 export const clonarEquipoFormSchema = z.object({
   materia_id_origen: z.string().min(1, "La materia origen es requerida"),
-  carrera_id_origen: z.string().min(1, "La carrera origen es requerida"),
   cohorte_id_origen: z.string().min(1, "La cohorte origen es requerida"),
   materia_id_destino: z.string().min(1, "La materia destino es requerida"),
-  carrera_id_destino: z.string().min(1, "La carrera destino es requerida"),
   cohorte_id_destino: z.string().min(1, "La cohorte destino es requerida"),
   desde_nuevo: z.string().min(1, "La fecha de inicio es requerida"),
   hasta_nuevo: z.string().optional(),

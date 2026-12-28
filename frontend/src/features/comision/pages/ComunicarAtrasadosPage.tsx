@@ -7,13 +7,14 @@
  * Permiso requerido: comunicaciones:enviar (guard en router)
  */
 import { useState } from "react";
-import { useParams, useLocation } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import { BackToHub } from "../components/BackToHub";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MensajePreview } from "../components/MensajePreview";
 import { EstadoBadge } from "../components/EstadoBadge";
 import { useCrearComunicaciones, useComunicaciones } from "../hooks/useComunicaciones";
+import { useAsignacionVigente } from "../hooks/useAsignacionVigente";
 import { comunicarFormSchema, type ComunicarForm } from "../types";
 
 interface LocationState {
@@ -41,6 +42,8 @@ export function ComunicarAtrasadosPage() {
     },
   });
 
+  const asignacion = useAsignacionVigente(materiaId);
+  const seleccionados = locationState?.alumnoIds?.length ?? 0;
   const asunto = watch("asunto");
   const cuerpo = watch("cuerpo");
 
@@ -50,9 +53,8 @@ export function ComunicarAtrasadosPage() {
   function onSubmit(values: ComunicarForm) {
     crearMutation.mutate({
       materia_id: materiaId,
-      destinatarios: values.alumno_ids.map((id) => ({ alumno_id: id })),
-      asunto: values.asunto,
-      cuerpo: values.cuerpo,
+      alumno_ids: values.alumno_ids,
+      plantilla: { asunto: values.asunto, cuerpo: values.cuerpo },
     });
   }
 
@@ -65,6 +67,26 @@ export function ComunicarAtrasadosPage() {
       <p className="text-sm text-neutral-500 mb-6">
         Redactá y enviá el mensaje. Cada alumno recibirá un mensaje individual.
       </p>
+
+      {seleccionados > 0 ? (
+        <p className="text-sm text-neutral-700 mb-4">
+          {seleccionados === 1 ? "1 alumno seleccionado" : `${seleccionados} alumnos seleccionados`}
+        </p>
+      ) : (
+        <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 mb-4">
+          Primero elegí a quiénes les vas a escribir.{" "}
+          <Link
+            to={
+              asignacion?.cohorte_id
+                ? `/comision/${asignacion.cohorte_id}/${materiaId}/atrasados`
+                : "/comision"
+            }
+            className="font-medium underline"
+          >
+            Seleccionar alumnos atrasados
+          </Link>
+        </p>
+      )}
 
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
         <div>
@@ -120,7 +142,7 @@ export function ComunicarAtrasadosPage() {
           </button>
           <button
             type="submit"
-            disabled={crearMutation.isPending}
+            disabled={crearMutation.isPending || crearMutation.isSuccess || seleccionados === 0}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
           >
             {crearMutation.isPending ? "Enviando..." : "Enviar mensajes"}
@@ -160,7 +182,7 @@ export function ComunicarAtrasadosPage() {
                 key={com.id}
                 className="px-4 py-3 flex items-center justify-between text-sm"
               >
-                <span className="text-neutral-700">{com.destinatario_nombre}</span>
+                <span className="text-neutral-700">{com.asunto}</span>
                 <EstadoBadge estado={com.estado} />
               </li>
             ))}

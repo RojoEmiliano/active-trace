@@ -23,9 +23,8 @@ export const actividadDetectadaSchema = z.object({
 });
 
 export const importarResponseSchema = z.object({
-  actividades_detectadas: z.array(actividadDetectadaSchema),
-  total_alumnos: z.number().int(),
-  mensaje: z.string().optional(),
+  actividades: z.array(actividadDetectadaSchema),
+  warnings: z.array(z.string()),
 });
 
 export const calificacionCargarResponseSchema = z.object({
@@ -43,10 +42,7 @@ export const estadoComunicacionSchema = z.enum([
 export const comunicacionSchema = z.object({
   id: z.string(),
   materia_id: z.string(),
-  destinatario_email: z.string(),
-  destinatario_nombre: z.string(),
   asunto: z.string(),
-  cuerpo: z.string(),
   estado: estadoComunicacionSchema,
   created_at: z.string(),
 });
@@ -103,9 +99,8 @@ export type ComunicarForm = z.infer<typeof comunicarFormSchema>;
 
 export interface CrearComunicacionRequest {
   materia_id: string;
-  destinatarios: { alumno_id: string }[];
-  asunto: string;
-  cuerpo: string;
+  alumno_ids: string[];
+  plantilla: { asunto: string; cuerpo: string };
 }
 
 // ---------------------------------------------------------------------------

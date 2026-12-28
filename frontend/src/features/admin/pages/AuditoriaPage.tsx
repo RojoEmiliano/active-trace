@@ -125,6 +125,7 @@ export function AuditoriaPage() {
                     <td className="px-4 py-3 font-medium">{log.accion}</td>
                     <td className="px-4 py-3">
                       {(() => {
+                        if (!log.detalle) return <span className="text-xs text-neutral-400">—</span>;
                         const detalleStr = JSON.stringify(log.detalle);
                         return (
                           <button

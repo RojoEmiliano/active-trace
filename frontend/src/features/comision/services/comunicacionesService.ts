@@ -1,8 +1,8 @@
 /**
  * features/comision/services/comunicacionesService.ts
  *
- * GET    /api/v1/comunicaciones?materia_id=
- * POST   /api/v1/comunicaciones
+ * GET    /api/v1/comunicaciones/?materia_id=
+ * POST   /api/v1/comunicaciones/  → { lote_id }
  * GET    /api/v1/comunicaciones/{id}/estado
  */
 import { apiClient } from "@/shared/services/api";
@@ -20,7 +20,7 @@ const comunicacionesListSchema = z.array(comunicacionSchema);
 export async function fetchComunicaciones(
   materiaId: string
 ): Promise<Comunicacion[]> {
-  const { data } = await apiClient.get<unknown>("/api/v1/comunicaciones", {
+  const { data } = await apiClient.get<unknown>("/api/v1/comunicaciones/", {
     params: { materia_id: materiaId },
   });
   return comunicacionesListSchema.parse(data);
@@ -28,12 +28,8 @@ export async function fetchComunicaciones(
 
 export async function crearComunicaciones(
   payload: CrearComunicacionRequest
-): Promise<Comunicacion[]> {
-  const { data } = await apiClient.post<unknown>(
-    "/api/v1/comunicaciones",
-    payload
-  );
-  return comunicacionesListSchema.parse(data);
+): Promise<void> {
+  await apiClient.post("/api/v1/comunicaciones/", payload);
 }
 
 export async function fetchEstadoComunicacion(

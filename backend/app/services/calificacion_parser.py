@@ -23,11 +23,19 @@ import io
 
 _MAX_ROWS = 5000
 
+_EMAIL_COLS: frozenset[str] = frozenset({
+    "email", "correo", "dirección_de_correo", "dirección_email", "email_address",
+})
+
 _METADATA_COLS: frozenset[str] = frozenset({
     "nombre", "apellido", "apellidos", "email", "correo", "id", "dni",
     "legajo", "comision", "comisión", "grupo", "usuario", "user",
     "matrícula", "matricula", "student_id", "fullname", "firstname",
     "lastname", "first_name", "last_name", "identificador",
+    # Encabezados con los que exporta Moodle
+    "apellido(s)", "nombre_completo", "número_de_id", "institución", "departamento",
+    "dirección_de_correo", "dirección_email", "email_address",
+    "última_descarga_de_este_curso",
 })
 
 
@@ -85,7 +93,7 @@ def parse_calificacion_file(
 
 def _find_email_col(norm_headers: dict[str, str]) -> str:
     for original, normalized in norm_headers.items():
-        if normalized in ("email", "correo"):
+        if normalized in _EMAIL_COLS:
             return original
     raise ValueError("No se encontró columna de email en el archivo.")
 
@@ -136,7 +144,10 @@ def _read_xlsx(file_bytes: bytes) -> tuple[list[str], list[dict]]:
 
 
 def _read_csv(file_bytes: bytes) -> tuple[list[str], list[dict]]:
-    text = file_bytes.decode("utf-8-sig")
+    try:
+        text = file_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError("El CSV debe estar guardado en UTF-8.") from exc
     reader = csv.DictReader(io.StringIO(text))
     if reader.fieldnames is None:
         return [], []

@@ -1,7 +1,7 @@
 /**
  * features/comision/pages/RankingPage.tsx
  *
- * Muestra el ranking de alumnos por actividades aprobadas y nota promedio
+ * Muestra el ranking de alumnos por actividades aprobadas
  * para una materia/cohorte específica (RN-09).
  *
  * Ruta: /comision/:cohorteId/:materiaId/ranking
@@ -30,8 +30,7 @@ export function RankingPage() {
           Ranking de Alumnos
         </h1>
         <p className="text-sm text-neutral-500 mt-0.5">
-          Posicionamiento relativo de los alumnos por actividades aprobadas y
-          nota promedio.
+          Posicionamiento relativo de los alumnos por actividades aprobadas.
         </p>
       </div>
 
@@ -73,9 +72,6 @@ export function RankingPage() {
                 <th className="px-4 py-3 font-medium text-center">
                   Actividades Aprobadas
                 </th>
-                <th className="px-4 py-3 font-medium text-center">
-                  Promedio
-                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
@@ -92,9 +88,6 @@ export function RankingPage() {
                   </td>
                   <td className="px-4 py-3 text-center text-neutral-600">
                     {alumno.aprobadas}
-                  </td>
-                  <td className="px-4 py-3 text-center text-neutral-600">
-                    —
                   </td>
                 </tr>
               ))}

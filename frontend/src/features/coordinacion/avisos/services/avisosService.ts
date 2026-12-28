@@ -18,7 +18,7 @@ export interface AvisoCreatePayload {
 }
 
 export async function getAvisos(): Promise<AvisoResponse[]> {
-  const { data } = await apiClient.get<AvisoResponse[]>(`${BASE}/`);
+  const { data } = await apiClient.get<AvisoResponse[]>(`${BASE}/gestion`);
   return data;
 }
 

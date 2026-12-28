@@ -8,7 +8,7 @@ export async function getMaterias(): Promise<Materia[]> {
   return data;
 }
 
-export async function postMateria(payload: MateriaForm): Promise<Materia> {
+export async function postMateria(payload: Omit<MateriaForm, "estado">): Promise<Materia> {
   const { data } = await apiClient.post<Materia>(BASE, payload);
   return data;
 }

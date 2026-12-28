@@ -88,6 +88,18 @@ export const MENU_GROUPS: MenuGroup[] = [
         requiredPermission: "avisos:publicar",
       },
       {
+        label: "Tareas",
+        icon: "✅",
+        path: "/coordinacion/tareas",
+        requiredPermission: "tareas:gestionar",
+      },
+      {
+        label: "Encuentros",
+        icon: "🤝",
+        path: "/coordinacion/encuentros",
+        requiredPermission: "encuentros:gestionar",
+      },
+      {
         label: "Monitor",
         icon: "📡",
         path: "/coordinacion/monitor",

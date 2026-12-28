@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { tareaFormSchema, type TareaForm, type TareaResponse } from "../types";
+import { SIGUIENTES, tareaFormSchema, type TareaForm, type TareaResponse } from "../types";
 import {
   useTareas,
   useCreateTarea,
@@ -9,11 +9,18 @@ import {
   useComentarios,
   useAddComentario,
 } from "../hooks/useTareas";
+import { useUsuariosAdmin } from "@/shared/hooks";
+import { ErrorGuardado } from "@/shared/components/ErrorGuardado";
 
 export function TareasPage() {
   const { data, isLoading } = useTareas();
   const createMutation = useCreateTarea();
   const updateEstadoMutation = useUpdateEstadoTarea();
+  const { data: usuarios = [] } = useUsuariosAdmin();
+  const personas = usuarios.map((u) => ({
+    id: u.id,
+    nombre: [u.apellidos, u.nombre].filter(Boolean).join(", ") || u.email,
+  }));
 
   const [showCreate, setShowCreate] = useState(false);
   const [selectedTarea, setSelectedTarea] = useState<TareaResponse | null>(null);
@@ -78,13 +85,18 @@ export function TareasPage() {
             </div>
             <div>
               <label htmlFor="asignado_a" className="block text-xs font-medium text-neutral-600 mb-1">
-                Asignar a (ID de usuario)
+                Asignar a
               </label>
-              <input
+              <select
                 id="asignado_a"
                 {...register("asignado_a")}
                 className="w-full border border-neutral-300 rounded px-3 py-1.5 text-sm"
-              />
+              >
+                <option value="">Seleccioná una persona</option>
+                {personas.map((p) => (
+                  <option key={p.id} value={p.id}>{p.nombre}</option>
+                ))}
+              </select>
               {errors.asignado_a && (
                 <p className="mt-1 text-xs text-red-600">{errors.asignado_a.message}</p>
               )}
@@ -100,6 +112,7 @@ export function TareasPage() {
                 className="w-full border border-neutral-300 rounded px-3 py-1.5 text-sm resize-none"
               />
             </div>
+            <ErrorGuardado errores={[createMutation.error]} />
             <div className="flex gap-2">
               <button
                 type="submit"
@@ -119,6 +132,8 @@ export function TareasPage() {
           </form>
         </div>
       )}
+
+      <ErrorGuardado errores={[updateEstadoMutation.error]} />
 
       {isLoading && (
         <p className="text-sm text-neutral-400 py-8 text-center">Cargando tareas...</p>
@@ -142,7 +157,7 @@ export function TareasPage() {
                     <p className="text-xs text-neutral-500 mt-1">{tarea.descripcion}</p>
                   )}
                   <p className="text-xs text-neutral-400 mt-1">
-                    Asignado a: {tarea.asignado_a}
+                    Asignado a: {personas.find((p) => p.id === tarea.asignado_a)?.nombre ?? "—"}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -152,12 +167,12 @@ export function TareasPage() {
                       updateEstadoMutation.mutate({ id: tarea.id, estado: e.target.value as TareaResponse["estado"] })
                     }
                     aria-label={`Estado de ${tarea.titulo}`}
-                    className="border border-neutral-300 rounded px-2 py-1 text-xs"
+                    disabled={SIGUIENTES[tarea.estado].length === 0}
+                    className="border border-neutral-300 rounded px-2 py-1 text-xs disabled:opacity-60"
                   >
-                    <option value="abierta">Abierta</option>
-                    <option value="en_progreso">En progreso</option>
-                    <option value="completada">Completada</option>
-                    <option value="cerrada">Cerrada</option>
+                    {[tarea.estado, ...SIGUIENTES[tarea.estado]].map((estado) => (
+                      <option key={estado} value={estado}>{estado}</option>
+                    ))}
                   </select>
                   <button
                     onClick={() =>

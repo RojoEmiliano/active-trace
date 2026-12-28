@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { cohorteFormSchema, type CohorteForm, type Cohorte } from "../types";
 import { useCohortes, useCreateCohorte, useUpdateCohorte, useCarreras } from "../hooks/useAdmin";
+import { ErrorGuardado } from "@/shared/components/ErrorGuardado";
 
 type Mode = "list" | "create" | "edit";
 
@@ -24,16 +25,20 @@ export function CohortesPage() {
     formState: { errors },
   } = useForm<CohorteForm>({
     resolver: zodResolver(cohorteFormSchema),
-    defaultValues: { carrera_id: "", nombre: "", anio: new Date().getFullYear(), vig_desde: "", estado: "activa" },
+    defaultValues: { carrera_id: "", nombre: "", anio: new Date().getFullYear(), vig_desde: "", estado: "Activa" },
   });
 
   function openCreate() {
-    reset({ carrera_id: "", nombre: "", anio: new Date().getFullYear(), vig_desde: "", estado: "activa" });
+    createMutation.reset();
+    updateMutation.reset();
+    reset({ carrera_id: "", nombre: "", anio: new Date().getFullYear(), vig_desde: "", estado: "Activa" });
     setEditTarget(null);
     setMode("create");
   }
 
   function openEdit(cohorte: Cohorte) {
+    createMutation.reset();
+    updateMutation.reset();
     reset({
       carrera_id: cohorte.carrera_id,
       nombre: cohorte.nombre,
@@ -48,9 +53,17 @@ export function CohortesPage() {
 
   function onSubmit(values: CohorteForm) {
     if (mode === "create") {
-      createMutation.mutate(values, { onSuccess: () => setMode("list") });
+      const { carrera_id, nombre, anio, vig_desde, vig_hasta } = values;
+      createMutation.mutate(
+        { carrera_id, nombre, anio, vig_desde, vig_hasta },
+        { onSuccess: () => setMode("list") }
+      );
     } else if (mode === "edit" && editTarget) {
-      updateMutation.mutate({ id: editTarget.id, payload: values }, { onSuccess: () => setMode("list") });
+      const { nombre, anio, vig_desde, vig_hasta, estado } = values;
+      updateMutation.mutate(
+        { id: editTarget.id, payload: { nombre, anio, vig_desde, vig_hasta: vig_hasta ?? "", estado } },
+        { onSuccess: () => setMode("list") }
+      );
     }
   }
 
@@ -62,11 +75,22 @@ export function CohortesPage() {
         </h1>
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
           <div>
-            <label htmlFor="coh-carrera" className="block text-sm font-medium text-neutral-700 mb-1">Carrera</label>
-            <select id="coh-carrera" {...register("carrera_id")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
-              <option value="">Seleccioná una carrera</option>
-              {carreras?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-            </select>
+            {mode === "edit" ? (
+              <>
+                <span className="block text-sm font-medium text-neutral-700 mb-1">Carrera</span>
+                <p className="px-3 py-2 text-sm rounded-lg bg-neutral-100 text-neutral-600">
+                  {carreras?.find((c) => c.id === editTarget?.carrera_id)?.nombre ?? "—"}
+                </p>
+              </>
+            ) : (
+              <>
+                <label htmlFor="coh-carrera" className="block text-sm font-medium text-neutral-700 mb-1">Carrera</label>
+                <select id="coh-carrera" {...register("carrera_id")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
+                  <option value="">Seleccioná una carrera</option>
+                  {carreras?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                </select>
+              </>
+            )}
             {errors.carrera_id && <p className="mt-1 text-xs text-red-600">{errors.carrera_id.message}</p>}
           </div>
           <div>
@@ -90,13 +114,16 @@ export function CohortesPage() {
               <input id="coh-hasta" type="date" {...register("vig_hasta")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm" />
             </div>
           </div>
-          <div>
-            <label htmlFor="coh-estado" className="block text-sm font-medium text-neutral-700 mb-1">Estado</label>
-            <select id="coh-estado" {...register("estado")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
-              <option value="activa">Activa</option>
-              <option value="inactiva">Inactiva</option>
-            </select>
-          </div>
+          {mode === "edit" && (
+            <div>
+              <label htmlFor="coh-estado" className="block text-sm font-medium text-neutral-700 mb-1">Estado</label>
+              <select id="coh-estado" {...register("estado")} className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm">
+                <option value="Activa">Activa</option>
+                <option value="Inactiva">Inactiva</option>
+              </select>
+            </div>
+          )}
+          <ErrorGuardado errores={[createMutation.error, updateMutation.error]} />
           <div className="flex gap-3 pt-2">
             <button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
               {createMutation.isPending || updateMutation.isPending ? "Guardando..." : "Guardar"}
@@ -151,7 +178,7 @@ export function CohortesPage() {
                 <td className="px-4 py-3">{cohorte.anio}</td>
                 <td className="px-4 py-3">{cohorte.vig_desde}</td>
                 <td className="px-4 py-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${cohorte.estado === "activa" ? "bg-green-100 text-green-700" : "bg-neutral-200 text-neutral-600"}`}>
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${cohorte.estado === "Activa" ? "bg-green-100 text-green-700" : "bg-neutral-200 text-neutral-600"}`}>
                     {cohorte.estado}
                   </span>
                 </td>

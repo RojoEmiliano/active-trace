@@ -32,7 +32,8 @@ describe("AsignacionMasivaPage — validation", () => {
     });
 
     // Make form dirty by selecting a rol
-    await user.selectOptions(screen.getByRole("combobox"), "profesor");
+    await screen.findByRole("option", { name: "PROFESOR" });
+    await user.selectOptions(screen.getByRole("combobox"), "PROFESOR");
 
     // Submit without filling required date — button is disabled because usuario_ids
     // is empty (Zod schema requires at least 1). Zod will show the date error only

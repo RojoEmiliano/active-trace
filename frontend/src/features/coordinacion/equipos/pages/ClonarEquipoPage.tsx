@@ -1,13 +1,17 @@
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
 import { clonarEquipoFormSchema, type ClonarEquipoForm } from "../types";
 import { useClonarEquipo } from "../hooks/useEquipos";
 import { BackToEquipos } from "../components/BackToEquipos";
+import { ErrorGuardado } from "@/shared/components/ErrorGuardado";
+import { useCohortes, useMaterias } from "@/shared/hooks";
 
 export function ClonarEquipoPage() {
   const navigate = useNavigate();
   const mutation = useClonarEquipo();
+  const { data: materias = [] } = useMaterias();
+  const { data: cohortes = [] } = useCohortes();
 
   const {
     register,
@@ -17,17 +21,20 @@ export function ClonarEquipoPage() {
     resolver: zodResolver(clonarEquipoFormSchema),
     defaultValues: {
       materia_id_origen: "",
-      carrera_id_origen: "",
       cohorte_id_origen: "",
       materia_id_destino: "",
-      carrera_id_destino: "",
       cohorte_id_destino: "",
       desde_nuevo: "",
     },
   });
 
   function onSubmit(values: ClonarEquipoForm) {
-    mutation.mutate(values, {
+    const carreraDe = (id: string) => cohortes.find((c) => c.id === id)?.carrera_id ?? "";
+    mutation.mutate({
+      ...values,
+      carrera_id_origen: carreraDe(values.cohorte_id_origen),
+      carrera_id_destino: carreraDe(values.cohorte_id_destino),
+    }, {
       onSuccess: () => void navigate("/coordinacion/equipos"),
     });
   }
@@ -41,50 +48,16 @@ export function ClonarEquipoPage() {
         <fieldset className="border border-neutral-200 rounded-lg p-4">
           <legend className="text-sm font-medium text-neutral-700 px-1">Origen</legend>
           <div className="space-y-3">
-            {(["materia_id_origen", "carrera_id_origen", "cohorte_id_origen"] as const).map(
-              (field) => (
-                <div key={field}>
-                  <label htmlFor={field} className="block text-xs font-medium text-neutral-600 mb-1 capitalize">
-                    {field.replace("_id_origen", "").replace("_", " ")}
-                  </label>
-                  <input
-                    id={field}
-                    type="text"
-                    {...register(field)}
-                    placeholder={`ID de ${field.replace("_id_origen", "")}`}
-                    className="w-full border border-neutral-300 rounded px-3 py-1.5 text-sm"
-                  />
-                  {errors[field] && (
-                    <p className="mt-1 text-xs text-red-600">{errors[field]?.message}</p>
-                  )}
-                </div>
-              )
-            )}
+            <CampoLista id="materia_id_origen" label="Materia" opciones={materias} error={errors.materia_id_origen?.message} campo={register("materia_id_origen")} />
+            <CampoLista id="cohorte_id_origen" label="Cohorte" opciones={cohortes} error={errors.cohorte_id_origen?.message} campo={register("cohorte_id_origen")} />
           </div>
         </fieldset>
 
         <fieldset className="border border-neutral-200 rounded-lg p-4">
           <legend className="text-sm font-medium text-neutral-700 px-1">Destino</legend>
           <div className="space-y-3">
-            {(["materia_id_destino", "carrera_id_destino", "cohorte_id_destino"] as const).map(
-              (field) => (
-                <div key={field}>
-                  <label htmlFor={field} className="block text-xs font-medium text-neutral-600 mb-1 capitalize">
-                    {field.replace("_id_destino", "").replace("_", " ")}
-                  </label>
-                  <input
-                    id={field}
-                    type="text"
-                    {...register(field)}
-                    placeholder={`ID de ${field.replace("_id_destino", "")}`}
-                    className="w-full border border-neutral-300 rounded px-3 py-1.5 text-sm"
-                  />
-                  {errors[field] && (
-                    <p className="mt-1 text-xs text-red-600">{errors[field]?.message}</p>
-                  )}
-                </div>
-              )
-            )}
+            <CampoLista id="materia_id_destino" label="Materia" opciones={materias} error={errors.materia_id_destino?.message} campo={register("materia_id_destino")} />
+            <CampoLista id="cohorte_id_destino" label="Cohorte" opciones={cohortes} error={errors.cohorte_id_destino?.message} campo={register("cohorte_id_destino")} />
             <div>
               <label htmlFor="desde_nuevo" className="block text-xs font-medium text-neutral-600 mb-1">
                 Nueva vigencia desde
@@ -115,10 +88,35 @@ export function ClonarEquipoPage() {
             <p className="text-sm text-green-600 self-center">Equipo clonado correctamente.</p>
           )}
           {mutation.isError && (
-            <p className="text-sm text-red-600 self-center">Error al clonar. Intentá de nuevo.</p>
+            <ErrorGuardado errores={[mutation.error]} />
           )}
         </div>
       </form>
+    </div>
+  );
+}
+
+interface CampoListaProps {
+  id: string;
+  label: string;
+  opciones: { id: string; nombre: string }[];
+  error?: string;
+  campo: UseFormRegisterReturn;
+}
+
+function CampoLista({ id, label, opciones, error, campo }: CampoListaProps) {
+  return (
+    <div>
+      <label htmlFor={id} className="block text-xs font-medium text-neutral-600 mb-1">
+        {label}
+      </label>
+      <select id={id} {...campo} className="w-full border border-neutral-300 rounded px-3 py-1.5 text-sm">
+        <option value="">Seleccioná una opción</option>
+        {opciones.map((o) => (
+          <option key={o.id} value={o.id}>{o.nombre}</option>
+        ))}
+      </select>
+      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   );
 }
