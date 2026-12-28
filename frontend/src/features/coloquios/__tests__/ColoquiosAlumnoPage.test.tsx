@@ -26,7 +26,7 @@ describe("ColoquiosAlumnoPage — sin convocatorias", () => {
         HttpResponse.json([])
       ),
       // Sin convocatorias disponibles
-      http.get(`${BASE_URL}/api/v1/coloquios/convocatorias`, () =>
+      http.get(`${BASE_URL}/api/v1/coloquios/convocatorias/mis-convocatorias`, () =>
         HttpResponse.json([])
       )
     );
@@ -46,13 +46,28 @@ describe("ColoquiosAlumnoPage — sin convocatorias", () => {
   });
 });
 
+describe("ColoquiosAlumnoPage — error", () => {
+  it("no dice que no hay convocatorias cuando en realidad falló la carga", async () => {
+    server.use(
+      http.get(`${BASE_URL}/api/v1/coloquios/mis-reservas`, () => HttpResponse.json([])),
+      http.get(`${BASE_URL}/api/v1/coloquios/convocatorias/mis-convocatorias`, () =>
+        HttpResponse.json({ detail: "x" }, { status: 500 })
+      )
+    );
+    renderPage();
+
+    expect(await screen.findByRole("button", { name: /reintentar/i })).toBeInTheDocument();
+    expect(screen.queryByText(/no hay convocatorias/i)).not.toBeInTheDocument();
+  });
+});
+
 describe("ColoquiosAlumnoPage — con convocatorias", () => {
   it("7.5: muestra <select> de convocatorias sin input de texto libre de UUID", async () => {
     server.use(
       http.get(`${BASE_URL}/api/v1/coloquios/mis-reservas`, () =>
         HttpResponse.json([])
       ),
-      http.get(`${BASE_URL}/api/v1/coloquios/convocatorias`, () =>
+      http.get(`${BASE_URL}/api/v1/coloquios/convocatorias/mis-convocatorias`, () =>
         HttpResponse.json([
           {
             id: "conv1",
@@ -82,6 +97,8 @@ describe("ColoquiosAlumnoPage — con convocatorias", () => {
 
     // Debe mostrar la opción de la convocatoria
     expect(screen.getByText(/Coloquio Final/i)).toBeInTheDocument();
+    // The day the coordinator chose, not the one before it (Argentina is UTC-3)
+    expect(screen.getByText(/Coloquio Final/i)).toHaveTextContent(/1 (de )?jul/i);
 
     // NO debe existir un input de texto libre para UUID
     const inputs = screen.queryAllByPlaceholderText(/uuid/i);
@@ -93,7 +110,7 @@ describe("ColoquiosAlumnoPage — con convocatorias", () => {
       http.get(`${BASE_URL}/api/v1/coloquios/mis-reservas`, () =>
         HttpResponse.json([])
       ),
-      http.get(`${BASE_URL}/api/v1/coloquios/convocatorias`, () =>
+      http.get(`${BASE_URL}/api/v1/coloquios/convocatorias/mis-convocatorias`, () =>
         HttpResponse.json([
           {
             id: "conv1",

@@ -19,7 +19,12 @@ import { BackToHub } from "../components/BackToHub";
 export function ConfigUmbralPage() {
   const { materiaId = "" } = useParams<{ materiaId: string }>();
 
-  const { data: asignaciones = [] } = useMisAsignaciones();
+  const {
+    data: asignaciones = [],
+    isLoading: cargandoAsignaciones,
+    isError: fallaronAsignaciones,
+    refetch: recargarAsignaciones,
+  } = useMisAsignaciones();
 
   const asignacion = useMemo(
     () =>
@@ -30,7 +35,10 @@ export function ConfigUmbralPage() {
   );
   const asignacionId = asignacion?.id ?? null;
 
-  const { data, isLoading, isError, refetch } = useUmbral(asignacionId);
+  const umbral = useUmbral(asignacionId);
+  const { data } = umbral;
+  const isLoading = cargandoAsignaciones || umbral.isLoading;
+  const isError = fallaronAsignaciones || umbral.isError;
   const saveMutation = useSaveUmbral(asignacionId);
 
   const {
@@ -72,7 +80,7 @@ export function ConfigUmbralPage() {
     });
   }
 
-  if (!asignacionId && asignaciones.length > 0) {
+  if (!asignacionId && !isLoading && !isError) {
     return (
       <div className="max-w-md">
         <h1 className="text-xl font-bold text-neutral-800 mb-1">Configurar Umbral</h1>
@@ -105,7 +113,7 @@ export function ConfigUmbralPage() {
             Error al cargar la configuración.
           </p>
           <button
-            onClick={() => void refetch()}
+            onClick={() => void (fallaronAsignaciones ? recargarAsignaciones() : umbral.refetch())}
             className="px-3 py-1.5 border border-neutral-300 rounded text-sm hover:bg-neutral-50"
           >
             Reintentar
@@ -113,7 +121,7 @@ export function ConfigUmbralPage() {
         </div>
       )}
 
-      {(data || !isLoading) && !isError && (
+      {data && !isError && (
         <form
           onSubmit={(e) => void handleSubmit(onSubmit)(e)}
           className="space-y-5"

@@ -2,8 +2,8 @@
  * SC-04 — MonitorSeguimientoPage tests
  *
  * TDD cycle:
- *   SC-04.1: renders KPI cards with data from API
- *   SC-04.2: renders table of ultimas_calificaciones
+ *   SC-04.1: renders each student with their activity counts
+ *   SC-04.2: error and empty states
  */
 import { describe, it, expect } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
@@ -13,32 +13,35 @@ import { renderComisionPage } from "./renderComisionPage";
 import { MonitorSeguimientoPage } from "../pages/MonitorSeguimientoPage";
 
 // ---------------------------------------------------------------------------
-// SC-04.1: KPI cards render
+// SC-04.1: Activity counts per student
 // ---------------------------------------------------------------------------
 
 describe("MonitorSeguimientoPage — happy path", () => {
-  it("renders KPI cards with importaciones and comunicaciones metrics", async () => {
-    renderComisionPage(MonitorSeguimientoPage, { path: "monitor" });
+  it("renders each student's activity counts and status", async () => {
+    renderComisionPage(MonitorSeguimientoPage, { cohorteId: "co1", path: "monitor" });
 
-    await waitFor(() => {
-      // total_importaciones = 5 (can appear in KPI + table calificaciones)
-      expect(screen.getAllByText("5").length).toBeGreaterThanOrEqual(1);
-    });
+    const fila = (await screen.findByText("García, Ana")).closest("tr")!;
+    const valores = [...fila.querySelectorAll("td")].map((td) => td.textContent);
+    // total, aprobadas, reprobadas, sin calificar
+    expect(valores).toEqual(["García, Ana", "5", "3", "1", "1", "Atrasado"]);
 
-    // total_comunicaciones_enviadas = 12
-    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("López, Bruno").closest("tr")).toHaveTextContent("Al día");
   });
 
-  it("renders ultimas_calificaciones table with alumno names and actividades", async () => {
-    renderComisionPage(MonitorSeguimientoPage, { path: "monitor" });
+  it("asks only for the course in the address", async () => {
+    let pedido: URLSearchParams | undefined;
+    server.use(
+      http.get("http://localhost:8000/api/v1/monitores/seguimiento", ({ request }) => {
+        pedido = new URL(request.url).searchParams;
+        return HttpResponse.json([]);
+      })
+    );
 
-    await waitFor(() => {
-      expect(screen.getByText("Ana García")).toBeInTheDocument();
-    });
+    renderComisionPage(MonitorSeguimientoPage, { cohorteId: "co1", path: "monitor" });
 
-    expect(screen.getByText("Bruno López")).toBeInTheDocument();
-    expect(screen.getByText("TP1")).toBeInTheDocument();
-    expect(screen.getByText("Parcial 1")).toBeInTheDocument();
+    await waitFor(() => expect(pedido).toBeDefined());
+    expect(pedido!.get("materia_id")).toBe("m1");
+    expect(pedido!.get("cohorte_id")).toBe("co1");
   });
 });
 
@@ -49,16 +52,16 @@ describe("MonitorSeguimientoPage — happy path", () => {
 describe("MonitorSeguimientoPage — error", () => {
   it("shows error message with retry button when API fails", async () => {
     server.use(
-      http.get("http://localhost:8000/api/v1/metricas/docente", () =>
+      http.get("http://localhost:8000/api/v1/monitores/seguimiento", () =>
         HttpResponse.json({ detail: "Server error" }, { status: 500 })
       )
     );
 
-    renderComisionPage(MonitorSeguimientoPage, { path: "monitor" });
+    renderComisionPage(MonitorSeguimientoPage, { cohorteId: "co1", path: "monitor" });
 
     await waitFor(() => {
       expect(
-        screen.getByText(/error al cargar las métricas/i)
+        screen.getByText(/error al cargar los datos del monitor/i)
       ).toBeInTheDocument();
     });
 
@@ -67,23 +70,18 @@ describe("MonitorSeguimientoPage — error", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows empty state message when ultimas_calificaciones is empty", async () => {
+  it("shows empty state message when the course has no students", async () => {
     server.use(
-      http.get("http://localhost:8000/api/v1/metricas/docente", () =>
-        HttpResponse.json({
-          total_importaciones: 0,
-          total_comunicaciones_enviadas: 0,
-          ultima_importacion: null,
-          ultimas_calificaciones: [],
-        })
+      http.get("http://localhost:8000/api/v1/monitores/seguimiento", () =>
+        HttpResponse.json([])
       )
     );
 
-    renderComisionPage(MonitorSeguimientoPage, { path: "monitor" });
+    renderComisionPage(MonitorSeguimientoPage, { cohorteId: "co1", path: "monitor" });
 
     await waitFor(() => {
       expect(
-        screen.getByText(/no hay calificaciones registradas/i)
+        screen.getByText(/no hay alumnos en esta comisión/i)
       ).toBeInTheDocument();
     });
   });

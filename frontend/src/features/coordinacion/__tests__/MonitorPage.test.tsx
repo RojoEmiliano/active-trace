@@ -40,6 +40,31 @@ describe("MonitorPage — loading", () => {
   });
 });
 
+describe("MonitorPage — assignments", () => {
+  const ASIGNACIONES = "http://localhost:8000/api/v1/equipos/mis-asignaciones";
+
+  it("says there are no courses only once it knows", async () => {
+    server.use(
+      http.get(ASIGNACIONES, async () => {
+        await new Promise((r) => setTimeout(r, 200));
+        return HttpResponse.json([]);
+      })
+    );
+    renderCoordinacionPage(MonitorPage, { path: "monitor" });
+
+    expect(screen.queryByText(/no tenés comisiones/i)).not.toBeInTheDocument();
+    expect(await screen.findByText(/no tenés comisiones/i)).toBeInTheDocument();
+  });
+
+  it("offers a retry when the assignments fail to load", async () => {
+    server.use(http.get(ASIGNACIONES, () => HttpResponse.json({ detail: "x" }, { status: 500 })));
+    renderCoordinacionPage(MonitorPage, { path: "monitor" });
+
+    expect(await screen.findByRole("button", { name: /reintentar/i })).toBeInTheDocument();
+    expect(screen.queryByText(/no tenés comisiones/i)).not.toBeInTheDocument();
+  });
+});
+
 describe("MonitorPage — error", () => {
   it("shows error message with retry button when API fails", async () => {
     server.use(

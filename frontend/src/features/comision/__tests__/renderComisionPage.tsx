@@ -19,8 +19,8 @@ const PROFESSOR_USER: UserProfile = {
   roles: ["docente"],
   permissions: [
     "calificaciones:importar",
-    "analisis:ver",
-    "comunicaciones:enviar",
+    "atrasados:ver",
+    "comunicacion:enviar",
   ],
 };
 
@@ -37,6 +37,8 @@ const SESSION_VALUE: SessionContextType = {
 
 interface Options extends Omit<RenderOptions, "wrapper"> {
   materiaId?: string;
+  /** Set it for the pages whose real route is /comision/:cohorteId/:materiaId/… */
+  cohorteId?: string;
   path?: string;
   locationState?: unknown;
 }
@@ -47,10 +49,12 @@ interface Options extends Omit<RenderOptions, "wrapper"> {
  */
 export function renderComisionPage(
   Component: () => ReactNode,
-  { materiaId = "m1", path = "importar", locationState, ...rest }: Options = {}
+  { materiaId = "m1", cohorteId, path = "importar", locationState, ...rest }: Options = {}
 ) {
   const queryClient = createTestQueryClient();
-  const initialPath = `/comision/${materiaId}/${path}`;
+  const initialPath = cohorteId
+    ? `/comision/${cohorteId}/${materiaId}/${path}`
+    : `/comision/${materiaId}/${path}`;
 
   const initialEntries: MemoryRouterProps["initialEntries"] = locationState
     ? [{ pathname: initialPath, state: locationState }]
@@ -63,6 +67,10 @@ export function renderComisionPage(
           <Routes>
             <Route
               path="/comision/:materiaId/:section"
+              element={<Component />}
+            />
+            <Route
+              path="/comision/:cohorteId/:materiaId/:section"
               element={<Component />}
             />
           </Routes>

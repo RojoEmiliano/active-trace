@@ -20,31 +20,34 @@ import { TablaAtrasadosPage } from "../pages/TablaAtrasadosPage";
 
 describe("TablaAtrasadosPage — happy path", () => {
   it("renders alumnos atrasados returned by the API", async () => {
-    renderComisionPage(TablaAtrasadosPage, { path: "atrasados" });
+    renderComisionPage(TablaAtrasadosPage, { cohorteId: "co1", path: "atrasados" });
 
     await waitFor(() => {
-      expect(screen.getByText("Ana García")).toBeInTheDocument();
+      expect(screen.getByText("García, Ana")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Bruno López")).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument(); // entregas_faltantes
+    expect(screen.getByText("López, Bruno")).toBeInTheDocument();
+    // Ana: 2 faltantes (TP1, TP2) y 1 insuficiente (Parcial 1)
+    const celdas = screen.getByText("García, Ana").closest("tr")!.querySelectorAll("td");
+    expect(celdas[3]).toHaveTextContent("2");
+    expect(celdas[4]).toHaveTextContent("1");
   });
 
   it("shows 'Comunicar' button when a row is selected", async () => {
     const user = userEvent.setup();
-    renderComisionPage(TablaAtrasadosPage, { path: "atrasados" });
+    renderComisionPage(TablaAtrasadosPage, { cohorteId: "co1", path: "atrasados" });
 
     await waitFor(() => {
-      expect(screen.getByText("Ana García")).toBeInTheDocument();
+      expect(screen.getByText("García, Ana")).toBeInTheDocument();
     });
 
     // Click the row to select it
-    const row = screen.getByText("Ana García").closest("tr");
-    if (row) await user.click(row);
+    expect(screen.queryByRole("button", { name: /comunicar/i })).not.toBeInTheDocument();
+    await user.click(screen.getByText("García, Ana"));
 
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: /comunicar/i })
+        screen.getByRole("button", { name: "Comunicar (1)" })
       ).toBeInTheDocument();
     });
   });
@@ -64,7 +67,7 @@ describe("TablaAtrasadosPage — loading", () => {
       })
     );
 
-    renderComisionPage(TablaAtrasadosPage, { path: "atrasados" });
+    renderComisionPage(TablaAtrasadosPage, { cohorteId: "co1", path: "atrasados" });
 
     expect(screen.getByText(/cargando/i)).toBeInTheDocument();
   });
@@ -82,7 +85,7 @@ describe("TablaAtrasadosPage — error", () => {
       )
     );
 
-    renderComisionPage(TablaAtrasadosPage, { path: "atrasados" });
+    renderComisionPage(TablaAtrasadosPage, { cohorteId: "co1", path: "atrasados" });
 
     await waitFor(() => {
       expect(screen.getByText(/error al cargar/i)).toBeInTheDocument();

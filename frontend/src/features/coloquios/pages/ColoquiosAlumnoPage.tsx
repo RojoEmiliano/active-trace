@@ -20,6 +20,9 @@ import {
 import type { ReservaAlumno } from "../types";
 import type { ConvocatoriaOut } from "@/features/coordinacion/coloquios/types";
 
+// Los coloquios se guardan como día elegido a las 00:00 UTC: se muestran en UTC
+// para que en Argentina (UTC-3) no aparezca el día anterior.
+
 const reservaSchema = z.object({
   evaluacion_id: z.string().uuid("Seleccionar una convocatoria"),
 });
@@ -53,6 +56,7 @@ function ReservaCard({
             {new Date(reserva.fecha_hora).toLocaleString("es-AR", {
               dateStyle: "long",
               timeStyle: "short",
+              timeZone: "UTC",
             })}
           </dd>
         </div>
@@ -79,9 +83,19 @@ function ReservaCard({
 }
 
 export function ColoquiosAlumnoPage() {
-  const { data: reservas = [], isLoading, isError, refetch } = useMisReservas();
-  const { data: convocatorias = [], isLoading: loadingConvocatorias } =
-    useConvocatoriasAlumno();
+  const {
+    data: reservas = [],
+    isLoading,
+    isError: fallaronReservas,
+    refetch: recargarReservas,
+  } = useMisReservas();
+  const {
+    data: convocatorias = [],
+    isLoading: loadingConvocatorias,
+    isError: fallaronConvocatorias,
+    refetch: recargarConvocatorias,
+  } = useConvocatoriasAlumno();
+  const isError = fallaronReservas || fallaronConvocatorias;
   const cancelarMutation = useCancelarReserva();
   const reservarMutation = useReservarTurno();
 
@@ -138,9 +152,12 @@ export function ColoquiosAlumnoPage() {
 
       {isError && (
         <div className="text-center py-12">
-          <p className="text-sm text-red-600 mb-3">Error al cargar tus reservas.</p>
+          <p className="text-sm text-red-600 mb-3">Error al cargar tus coloquios.</p>
           <button
-            onClick={() => void refetch()}
+            onClick={() => {
+              if (fallaronReservas) void recargarReservas();
+              if (fallaronConvocatorias) void recargarConvocatorias();
+            }}
             className="px-3 py-1.5 border border-neutral-300 rounded text-sm hover:bg-neutral-50"
           >
             Reintentar
@@ -208,6 +225,7 @@ export function ColoquiosAlumnoPage() {
                         day: "numeric",
                         month: "short",
                         year: "numeric",
+                        timeZone: "UTC",
                       })}{" "}
                       — {conv.cupos_libres} cupo
                       {conv.cupos_libres !== 1 ? "s" : ""} libre
@@ -230,6 +248,7 @@ export function ColoquiosAlumnoPage() {
                     {new Date(convSeleccionada.fecha_inicio).toLocaleString("es-AR", {
                       dateStyle: "long",
                       timeStyle: "short",
+              timeZone: "UTC",
                     })}
                   </span>
                 </div>

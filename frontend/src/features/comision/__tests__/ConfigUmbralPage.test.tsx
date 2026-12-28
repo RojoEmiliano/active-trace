@@ -2,9 +2,9 @@
  * SC-05 — ConfigUmbralPage tests
  *
  * TDD cycle:
- *   SC-05.1: form pre-populates with data from GET /api/v1/umbral/:id
+ *   SC-05.1: form pre-populates with data from GET /api/v1/umbral/
  *   SC-05.2: shows validation error when porcentaje is out of range
- *   SC-05.4: shows success feedback after successful PATCH
+ *   SC-05.4: shows success feedback after saving
  */
 import { describe, it, expect } from "vitest";
 import { screen, waitFor, fireEvent } from "@testing-library/react";
@@ -29,10 +29,38 @@ describe("ConfigUmbralPage — initial load", () => {
       expect(porcentajeInput.value).toBe("60");
     });
 
-    const ventanaInput = screen.getByLabelText(
-      /ventana de días/i
-    ) as HTMLInputElement;
-    expect(ventanaInput.value).toBe("30");
+    expect(screen.getByLabelText(/valores textuales/i)).toHaveValue(
+      "Satisfactorio, Supera lo esperado"
+    );
+  });
+
+  it("does not offer a made-up value while the assignment is loading", async () => {
+    server.use(
+      http.get("http://localhost:8000/api/v1/equipos/mis-asignaciones", async () => {
+        await new Promise((r) => setTimeout(r, 300));
+        return HttpResponse.json([]);
+      })
+    );
+    renderComisionPage(ConfigUmbralPage, { path: "umbral" });
+
+    expect(screen.getByText(/cargando configuración/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/porcentaje mínimo/i)).not.toBeInTheDocument();
+
+    // Without an assignment there is nothing to save: say so, no dead form
+    expect(await screen.findByText(/no tenés una asignación vigente/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /guardar/i })).not.toBeInTheDocument();
+  });
+
+  it("offers a retry when the assignments fail to load", async () => {
+    server.use(
+      http.get("http://localhost:8000/api/v1/equipos/mis-asignaciones", () =>
+        HttpResponse.json({ detail: "x" }, { status: 500 })
+      )
+    );
+    renderComisionPage(ConfigUmbralPage, { path: "umbral" });
+
+    expect(await screen.findByRole("button", { name: /reintentar/i })).toBeInTheDocument();
+    expect(screen.queryByText(/no tenés una asignación/i)).not.toBeInTheDocument();
   });
 
   it("renders the save button", async () => {
@@ -85,6 +113,13 @@ describe("ConfigUmbralPage — validation", () => {
 
 describe("ConfigUmbralPage — submit success", () => {
   it("shows success message after saving a changed porcentaje", async () => {
+    let enviado: unknown;
+    server.use(
+      http.post("http://localhost:8000/api/v1/umbral/", async ({ request }) => {
+        enviado = await request.json();
+        return HttpResponse.json({ id: "umbral-1", ...(enviado as object) }, { status: 201 });
+      })
+    );
     const user = userEvent.setup();
     renderComisionPage(ConfigUmbralPage, { path: "umbral" });
 
@@ -104,11 +139,17 @@ describe("ConfigUmbralPage — submit success", () => {
         screen.getByText(/umbral actualizado correctamente/i)
       ).toBeInTheDocument();
     });
+    expect(enviado).toEqual({
+      asignacion_id: "asig1",
+      materia_id: "m1",
+      umbral_pct: 70,
+      valores_aprobatorios: ["Satisfactorio", "Supera lo esperado"],
+    });
   });
 
-  it("shows error feedback when PATCH fails", async () => {
+  it("shows error feedback when saving fails", async () => {
     server.use(
-      http.patch("http://localhost:8000/api/v1/umbral/:materiaId", () =>
+      http.post("http://localhost:8000/api/v1/umbral/", () =>
         HttpResponse.json({ detail: "Server error" }, { status: 500 })
       )
     );

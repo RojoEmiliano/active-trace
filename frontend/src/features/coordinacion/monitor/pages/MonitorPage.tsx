@@ -5,7 +5,12 @@ import { useMisAsignaciones } from "@/features/coordinacion/equipos/hooks/useEqu
 import { useMaterias } from "@/shared/hooks";
 
 export function MonitorPage() {
-  const { data: asignaciones = [] } = useMisAsignaciones();
+  const {
+    data: asignaciones = [],
+    isLoading: cargandoAsignaciones,
+    isError: fallaronAsignaciones,
+    refetch: recargarAsignaciones,
+  } = useMisAsignaciones();
   const { data: materias = [] } = useMaterias();
 
   const materiaMap = useMemo(() => {
@@ -59,7 +64,23 @@ export function MonitorPage() {
         </p>
       </div>
 
-      {opcionesComision.length === 0 && (
+      {cargandoAsignaciones && (
+        <p className="text-sm text-neutral-400 py-8 text-center">Cargando monitor...</p>
+      )}
+
+      {fallaronAsignaciones && (
+        <div className="text-center py-8">
+          <p className="text-sm text-red-600 mb-3">Error al cargar tus comisiones.</p>
+          <button
+            onClick={() => void recargarAsignaciones()}
+            className="px-3 py-1.5 border border-neutral-300 rounded text-sm hover:bg-neutral-50"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {!cargandoAsignaciones && !fallaronAsignaciones && opcionesComision.length === 0 && (
         <p className="text-sm text-neutral-400 py-8 text-center">
           No tenés comisiones vigentes asignadas para monitorear.
         </p>

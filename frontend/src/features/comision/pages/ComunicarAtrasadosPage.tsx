@@ -4,7 +4,7 @@
  * FL-02 paso 7 / FL-04 Parte A: selección de destinatarios, preview del mensaje,
  * envío y tracking del estado de cada comunicación.
  *
- * Permiso requerido: comunicaciones:enviar (guard en router)
+ * Permiso requerido: comunicacion:enviar (guard en router)
  */
 import { useState } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
