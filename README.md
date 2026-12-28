@@ -1,5 +1,8 @@
 # active-trace
 
+> **Proyecto en equipo.** Trabajo académico de la UTN hecho entre cuatro compañeros; el historial conserva la autoría de cada commit.
+> **Mi parte (Emiliano Rojo):** la mayor parte del desarrollo, con agentes de IA: definí cada cambio con OpenSpec, dirigí la implementación y corregí lo que encontré al probar. Entre otras cosas, las liquidaciones, el panel del alumno y las pantallas de coordinación y finanzas.
+
 Plataforma de gestión académica y trazabilidad multi-tenant para UTN.
 
 Opera como capa de orquestación sobre Moodle: consolida calificaciones, detecta atrasos, gestiona comunicación saliente con aprobación, equipos docentes, encuentros, coloquios, liquidaciones de honorarios y auditoría completa.
