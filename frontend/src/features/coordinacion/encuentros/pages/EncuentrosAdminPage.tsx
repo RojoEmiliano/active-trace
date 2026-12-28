@@ -1,3 +1,4 @@
+import { fechaHora } from "@/shared/utils/fechas";
 import { useEncuentrosAdmin } from "../hooks/useEncuentrosAdmin";
 import type { InstanciaEncuentroAdmin } from "../types";
 
@@ -60,7 +61,7 @@ export function EncuentrosAdminPage() {
               {encuentros.map((e) => (
                 <tr key={e.id} className="hover:bg-neutral-50">
                   <td className="px-4 py-3 text-neutral-700">
-                    {new Date(e.fecha_hora).toLocaleString("es-AR")}
+                    {fechaHora(e.fecha_hora)}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${ESTADO_COLORS[e.estado] ?? "bg-neutral-100 text-neutral-600"}`}>

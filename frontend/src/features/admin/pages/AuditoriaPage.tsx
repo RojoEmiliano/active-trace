@@ -1,3 +1,4 @@
+import { fechaHora } from "@/shared/utils/fechas";
 import { Fragment, useMemo, useState } from "react";
 import { useAuditoriaLog } from "../hooks/useAdmin";
 import { useUsuariosAdmin } from "@/shared/hooks";
@@ -115,7 +116,7 @@ export function AuditoriaPage() {
                 <Fragment key={log.id}>
                   <tr className="hover:bg-neutral-50">
                     <td className="px-4 py-3 text-xs font-mono whitespace-nowrap">
-                      {new Date(log.fecha_hora).toLocaleString("es-AR")}
+                      {fechaHora(log.fecha_hora)}
                     </td>
                     <td className="px-4 py-3 text-xs">
                       {log.actor_id

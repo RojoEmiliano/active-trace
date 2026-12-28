@@ -17,6 +17,16 @@ import io
 _MAX_ROWS = 5000
 _REQUIRED_COLS = {"nombre", "apellidos", "email"}
 _OPTIONAL_COLS = {"comision"}
+# Otros nombres con los que llegan las mismas columnas; los primeros son los de Moodle.
+_ALIASES = {
+    "apellido(s)": "apellidos",
+    "dirección_de_correo": "email",
+    "dirección_email": "email",
+    "email_address": "email",
+    "apellido": "apellidos",
+    "correo": "email",
+    "comisión": "comision",
+}
 
 
 def parse_padron_file(
@@ -44,7 +54,8 @@ def _normalize_headers(headers: list[str]) -> dict[str, str]:
     mapping: dict[str, str] = {}
     for h in headers:
         key = h.strip().lower().replace(" ", "_")
-        if key in _REQUIRED_COLS | _OPTIONAL_COLS:
+        key = _ALIASES.get(key, key)
+        if key in _REQUIRED_COLS | _OPTIONAL_COLS and key not in mapping.values():
             mapping[h] = key
     return mapping
 
@@ -105,7 +116,10 @@ def _parse_xlsx(file_bytes: bytes) -> tuple[list[dict], list[str]]:
 
 
 def _parse_csv(file_bytes: bytes) -> tuple[list[dict], list[str]]:
-    text = file_bytes.decode("utf-8-sig")
+    try:
+        text = file_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError("El CSV debe estar guardado en UTF-8.") from exc
     reader = csv.DictReader(io.StringIO(text))
 
     if reader.fieldnames is None:

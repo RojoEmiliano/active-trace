@@ -3,6 +3,7 @@
  * Permiso requerido: padron:cargar (guard en router).
  * DESVIACIÓN: sync-moodle requiere course_id, moodle_base_url, moodle_token (ver PadronSyncMoodleInput).
  */
+import { fechaHora } from "@/shared/utils/fechas";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileUploadZone } from "@/features/comision/components/FileUploadZone";
@@ -242,7 +243,7 @@ export function PadronImportPage() {
       {/* Success feedback */}
       {version && (
         <div className="rounded-lg bg-green-50 border border-green-200 p-4 text-sm text-green-800">
-          Padrón cargado correctamente. Versión activa desde {new Date(version.cargado_at).toLocaleString()}.
+          Padrón cargado correctamente. Versión activa desde {fechaHora(version.cargado_at)}.
         </div>
       )}
 
